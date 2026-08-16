@@ -8,13 +8,15 @@ import {
   markAsSynced,
   clearLocalData,
   importEntriesBulk,
-  type CornEntryLocal 
+  clearSoybeanLocalData,
+  clearCottonLocalData,
 } from "@/lib/db";
 
+// Corn-only — used by Dashboard for filtering/display and sync
 export function useLocalEntries() {
   return useQuery({
     queryKey: ["local-entries"],
-    queryFn: getAllCornEntries
+    queryFn: getAllCornEntries,
   });
 }
 
@@ -50,10 +52,11 @@ export function useDeleteLocalEntry() {
   });
 }
 
+// Corn-only — used by Dashboard for sync
 export function useLocalPendingEntries() {
   return useQuery({
     queryKey: ["local-pending-entries"],
-    queryFn: getPendingEntries
+    queryFn: getPendingEntries,
   });
 }
 
@@ -69,13 +72,24 @@ export function useMarkSynced() {
   });
 }
 
+// Clears all three crop stores — used by Admin
 export function useClearLocalData() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: clearLocalData,
+    mutationFn: async () => {
+      await Promise.all([
+        clearLocalData(),
+        clearSoybeanLocalData(),
+        clearCottonLocalData(),
+      ]);
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["local-entries"] });
       queryClient.invalidateQueries({ queryKey: ["local-pending-entries"] });
+      queryClient.invalidateQueries({ queryKey: ["local-soybean-entries"] });
+      queryClient.invalidateQueries({ queryKey: ["local-soybean-pending-entries"] });
+      queryClient.invalidateQueries({ queryKey: ["local-cotton-entries"] });
+      queryClient.invalidateQueries({ queryKey: ["local-cotton-pending-entries"] });
     }
   });
 }
