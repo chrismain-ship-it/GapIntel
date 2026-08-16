@@ -3,6 +3,7 @@ import {
   serial,
   text,
   integer,
+  real,
   timestamp,
 } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
@@ -43,6 +44,11 @@ export const cornEntriesTable = pgTable("corn_entries", {
   photoPath: text("photo_path"),
   notes: text("notes"),
   location: text("location"),
+  latitude: real("latitude"),
+  longitude: real("longitude"),
+  city: text("city"),
+  state: text("state"),
+  soilTexture: text("soil_texture"),
   syncStatus: text("sync_status").notNull().default("synced"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),

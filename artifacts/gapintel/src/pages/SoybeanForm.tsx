@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { useForm, Controller } from "react-hook-form";
 import { Rating, SegmentedControl, TraitsSelector, MaturityDial } from "@/components/FormControls";
 import { CameraCapture } from "@/components/CameraCapture";
+import { LocationCapture } from "@/components/LocationCapture";
 import { useSaveLocalSoybeanEntry } from "@/hooks/use-local-soybean-entries";
 import { useToast } from "@/hooks/use-toast";
 import type { SoybeanEntryLocal } from "@/lib/db";
@@ -55,6 +56,14 @@ export function SoybeanForm({ existingEntry }: { existingEntry?: SoybeanEntryLoc
       ? {
           ...existingEntry,
           traits: existingEntry.traits ? existingEntry.traits.split(",") : [],
+          locationData: {
+            location: existingEntry.location || '',
+            latitude: existingEntry.latitude ?? null,
+            longitude: existingEntry.longitude ?? null,
+            city: existingEntry.city || '',
+            state: existingEntry.state || '',
+            soilTexture: existingEntry.soilTexture || '',
+          },
         }
       : {
           supplier: "",
@@ -82,7 +91,7 @@ export function SoybeanForm({ existingEntry }: { existingEntry?: SoybeanEntryLoc
           growthHabit: "",
           photoPath: "",
           notes: "",
-          location: "",
+          locationData: { location: '', latitude: null, longitude: null, city: '', state: '', soilTexture: '' },
         },
   });
 
@@ -116,7 +125,12 @@ export function SoybeanForm({ existingEntry }: { existingEntry?: SoybeanEntryLoc
         growthHabit: data.growthHabit || null,
         photoPath: data.photoPath || null,
         notes: data.notes || null,
-        location: data.location || null,
+        location: data.locationData?.location || null,
+        latitude: data.locationData?.latitude ?? null,
+        longitude: data.locationData?.longitude ?? null,
+        city: data.locationData?.city || null,
+        state: data.locationData?.state || null,
+        soilTexture: data.locationData?.soilTexture || null,
         syncStatus: "pending",
         serverId: existingEntry?.serverId || null,
         createdAt: existingEntry?.createdAt || new Date().toISOString(),
@@ -175,8 +189,13 @@ export function SoybeanForm({ existingEntry }: { existingEntry?: SoybeanEntryLoc
           </div>
 
           <div className="space-y-2 pt-2">
-            <Label htmlFor="location" className="text-base">Field Location</Label>
-            <Input id="location" {...register("location")} className="h-12" placeholder="e.g. North 40, Jones Farm" />
+            <Controller
+              name="locationData"
+              control={control}
+              render={({ field }) => (
+                <LocationCapture value={field.value || {}} onChange={field.onChange} />
+              )}
+            />
           </div>
         </div>
 

@@ -72,6 +72,16 @@ export interface CornEntry {
   notes?: string | null;
   /** @nullable */
   location?: string | null;
+  /** @nullable */
+  latitude?: number | null;
+  /** @nullable */
+  longitude?: number | null;
+  /** @nullable */
+  city?: string | null;
+  /** @nullable */
+  state?: string | null;
+  /** @nullable */
+  soilTexture?: string | null;
   syncStatus?: string;
   createdAt: string;
   updatedAt: string;

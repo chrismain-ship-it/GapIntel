@@ -486,6 +486,16 @@ components:
           type: ["string", "null"]
         location:
           type: ["string", "null"]
+        latitude:
+          type: ["number", "null"]
+        longitude:
+          type: ["number", "null"]
+        city:
+          type: ["string", "null"]
+        state:
+          type: ["string", "null"]
+        soilTexture:
+          type: ["string", "null"]
         syncStatus:
           type: string
         createdAt:
@@ -563,6 +573,16 @@ components:
           type: string
         location:
           type: string
+        latitude:
+          type: number
+        longitude:
+          type: number
+        city:
+          type: string
+        state:
+          type: string
+        soilTexture:
+          type: string
 
     CornEntryUpdate:
       type: object
@@ -628,6 +648,16 @@ components:
         notes:
           type: string
         location:
+          type: string
+        latitude:
+          type: number
+        longitude:
+          type: number
+        city:
+          type: string
+        state:
+          type: string
+        soilTexture:
           type: string
         syncStatus:
           type: string
@@ -745,6 +775,16 @@ components:
           type: ["string", "null"]
         location:
           type: ["string", "null"]
+        latitude:
+          type: ["number", "null"]
+        longitude:
+          type: ["number", "null"]
+        city:
+          type: ["string", "null"]
+        state:
+          type: ["string", "null"]
+        soilTexture:
+          type: ["string", "null"]
         syncStatus:
           type: string
         createdAt:
@@ -812,6 +852,16 @@ components:
           type: string
         location:
           type: string
+        latitude:
+          type: number
+        longitude:
+          type: number
+        city:
+          type: string
+        state:
+          type: string
+        soilTexture:
+          type: string
 
     SoybeanEntryUpdate:
       type: object
@@ -867,6 +917,16 @@ components:
         notes:
           type: string
         location:
+          type: string
+        latitude:
+          type: number
+        longitude:
+          type: number
+        city:
+          type: string
+        state:
+          type: string
+        soilTexture:
           type: string
         syncStatus:
           type: string

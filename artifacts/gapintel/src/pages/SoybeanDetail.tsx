@@ -1,12 +1,13 @@
 import { useParams, useLocation } from "wouter";
 import { useLocalSoybeanEntry, useDeleteLocalSoybeanEntry, useSaveLocalSoybeanEntry } from "@/hooks/use-local-soybean-entries";
-import { useState, useCallback } from "react";
-import { ChevronLeft, Trash2, Plus, Check, X, Camera } from "lucide-react";
+import { useState, useCallback, useEffect } from "react";
+import { ChevronLeft, Trash2, Plus, Check, X, Camera, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Rating, SegmentedControl, TraitsSelector, MaturityDial } from "@/components/FormControls";
 import { CameraCapture } from "@/components/CameraCapture";
+import { LocationCapture, type LocationData } from "@/components/LocationCapture";
 import { cn } from "@/lib/utils";
 import type { SoybeanEntryLocal } from "@/lib/db";
 
@@ -55,7 +56,6 @@ const SECTIONS: { title: string; fields: FieldDef[] }[] = [
       { key: "plantHeight", label: "Plant Height", type: "segment", options: PLANT_HEIGHTS, labelMap: PLANT_HEIGHT_LABELS },
       { key: "plantType", label: "Plant Type", type: "segment", options: PLANT_TYPES, labelMap: PLANT_TYPE_LABELS },
       { key: "growthHabit", label: "Growth Habit", type: "segment", options: GROWTH_HABIT, labelMap: GROWTH_HABIT_LABELS },
-      { key: "location", label: "Location", type: "text" },
     ],
   },
   {
@@ -236,6 +236,135 @@ function EditControl({ def, value, onChange }: { def: FieldDef; value: any; onCh
   return <Input value={value || ""} onChange={(e) => onChange(e.target.value)} className="h-11 text-base" autoFocus />;
 }
 
+// ─── Location & Soil section ─────────────────────────────────────────────────
+function LocationSection({
+  entry,
+  onSave,
+}: {
+  entry: SoybeanEntryLocal;
+  onSave: (fields: Partial<SoybeanEntryLocal>) => Promise<void>;
+}) {
+  const hasData = !!(
+    entry.location || entry.latitude != null || entry.city || entry.soilTexture
+  );
+  const [editing, setEditing] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [draft, setDraft] = useState<Partial<LocationData>>({
+    location: entry.location || "",
+    latitude: entry.latitude ?? null,
+    longitude: entry.longitude ?? null,
+    city: entry.city || "",
+    state: entry.state || "",
+    soilTexture: entry.soilTexture || "",
+  });
+
+  useEffect(() => {
+    if (!editing) {
+      setDraft({
+        location: entry.location || "",
+        latitude: entry.latitude ?? null,
+        longitude: entry.longitude ?? null,
+        city: entry.city || "",
+        state: entry.state || "",
+        soilTexture: entry.soilTexture || "",
+      });
+    }
+  }, [entry, editing]);
+
+  const handleSave = async () => {
+    setSaving(true);
+    await onSave({
+      location: draft.location || null,
+      latitude: draft.latitude ?? null,
+      longitude: draft.longitude ?? null,
+      city: draft.city || null,
+      state: draft.state || null,
+      soilTexture: draft.soilTexture || null,
+    });
+    setSaving(false);
+    setEditing(false);
+  };
+
+  return (
+    <div className="bg-card rounded-xl border shadow-sm overflow-hidden">
+      <div className="px-5 py-3 border-b bg-muted/30 flex items-center justify-between">
+        <h2 className="font-bold text-sm uppercase tracking-wide text-muted-foreground">
+          Location & Soil
+        </h2>
+        {!editing && (
+          <button
+            onClick={() => setEditing(true)}
+            className="text-xs text-primary font-semibold hover:text-primary/80 transition-colors"
+          >
+            {hasData ? "Edit" : "+ Add"}
+          </button>
+        )}
+      </div>
+
+      {editing ? (
+        <div className="p-5 space-y-4">
+          <LocationCapture value={draft} onChange={setDraft} />
+          <div className="flex gap-2 justify-end pt-2 border-t">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setEditing(false)}
+              disabled={saving}
+            >
+              Cancel
+            </Button>
+            <Button size="sm" onClick={handleSave} disabled={saving} className="gap-2">
+              {saving ? (
+                <Loader2 size={14} className="animate-spin" />
+              ) : (
+                <Check size={14} />
+              )}
+              Save
+            </Button>
+          </div>
+        </div>
+      ) : hasData ? (
+        <div className="px-5 py-3 space-y-0 divide-y divide-border/40">
+          {entry.location && (
+            <div className="flex justify-between py-2.5">
+              <span className="text-sm text-muted-foreground">Name</span>
+              <span className="font-semibold text-sm">{entry.location}</span>
+            </div>
+          )}
+          {entry.latitude != null && entry.longitude != null && (
+            <div className="flex justify-between py-2.5">
+              <span className="text-sm text-muted-foreground">Coordinates</span>
+              <span className="font-mono text-sm">
+                {entry.latitude.toFixed(5)}, {entry.longitude.toFixed(5)}
+              </span>
+            </div>
+          )}
+          {(entry.city || entry.state) && (
+            <div className="flex justify-between py-2.5">
+              <span className="text-sm text-muted-foreground">City / State</span>
+              <span className="font-semibold text-sm">
+                {[entry.city, entry.state].filter(Boolean).join(", ")}
+              </span>
+            </div>
+          )}
+          {entry.soilTexture && (
+            <div className="flex justify-between py-2.5">
+              <span className="text-sm text-muted-foreground">Soil Texture</span>
+              <span className="font-semibold text-sm text-primary">
+                {entry.soilTexture}
+              </span>
+            </div>
+          )}
+        </div>
+      ) : (
+        <div className="px-5 py-4 text-sm text-muted-foreground italic">
+          No location data — tap + Add to capture GPS.
+        </div>
+      )}
+    </div>
+  );
+}
+
 // ─── Main page ────────────────────────────────────────────────────────────────
 export function SoybeanDetail() {
   const { id } = useParams<{ id: string }>();
@@ -250,6 +379,20 @@ export function SoybeanDetail() {
       const updated: SoybeanEntryLocal = {
         ...entry,
         [key]: value === "" || value === 0 ? null : value,
+        syncStatus: "pending",
+        updatedAt: new Date().toISOString(),
+      };
+      await saveMutation.mutateAsync(updated);
+    },
+    [entry, saveMutation]
+  );
+
+  const handleSaveMultiple = useCallback(
+    async (fields: Partial<SoybeanEntryLocal>) => {
+      if (!entry) return;
+      const updated: SoybeanEntryLocal = {
+        ...entry,
+        ...fields,
         syncStatus: "pending",
         updatedAt: new Date().toISOString(),
       };
@@ -348,6 +491,8 @@ export function SoybeanDetail() {
             </div>
           </div>
         ))}
+
+        <LocationSection entry={entry} onSave={handleSaveMultiple} />
       </div>
     </div>
   );

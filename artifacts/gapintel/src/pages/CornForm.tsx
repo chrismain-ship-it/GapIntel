@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { useForm, Controller } from "react-hook-form";
 import { Rating, SegmentedControl, TraitsSelector, RMDial } from "@/components/FormControls";
 import { CameraCapture } from "@/components/CameraCapture";
+import { LocationCapture } from "@/components/LocationCapture";
 import { useSaveLocalEntry } from "@/hooks/use-local-entries";
 import { useLocation } from "wouter";
 import { useToast } from "@/hooks/use-toast";
@@ -54,11 +55,18 @@ export function CornForm({ existingEntry }: { existingEntry?: CornEntryLocal, pa
   const { register, handleSubmit, control, watch, formState: { isSubmitting } } = useForm<any>({
     defaultValues: existingEntry ? {
       ...existingEntry,
-      traits: existingEntry.traits ? existingEntry.traits.split(',') : []
+      traits: existingEntry.traits ? existingEntry.traits.split(',') : [],
+      locationData: {
+        location: existingEntry.location || '',
+        latitude: existingEntry.latitude ?? null,
+        longitude: existingEntry.longitude ?? null,
+        city: existingEntry.city || '',
+        state: existingEntry.state || '',
+        soilTexture: existingEntry.soilTexture || '',
+      }
     } : {
       supplier: "",
       hybridName: "",
-      location: "",
       notes: "",
       rm: 105,
       traits: [],
@@ -86,7 +94,8 @@ export function CornForm({ existingEntry }: { existingEntry?: CornEntryLocal, pa
       highYieldEnv: "",
       lowYieldEnv: "",
       highPhTolerance: "",
-      photoPath: ""
+      photoPath: "",
+      locationData: { location: '', latitude: null, longitude: null, city: '', state: '', soilTexture: '' }
     }
   });
 
@@ -125,7 +134,12 @@ export function CornForm({ existingEntry }: { existingEntry?: CornEntryLocal, pa
         highPhTolerance: data.highPhTolerance || null,
         photoPath: data.photoPath || null,
         notes: data.notes || null,
-        location: data.location || null,
+        location: data.locationData?.location || null,
+        latitude: data.locationData?.latitude ?? null,
+        longitude: data.locationData?.longitude ?? null,
+        city: data.locationData?.city || null,
+        state: data.locationData?.state || null,
+        soilTexture: data.locationData?.soilTexture || null,
         
         syncStatus: "pending",
         serverId: existingEntry?.serverId || null,
@@ -196,8 +210,13 @@ export function CornForm({ existingEntry }: { existingEntry?: CornEntryLocal, pa
             </div>
             
             <div className="space-y-2 pt-2">
-              <Label htmlFor="location" className="text-base">Field Location</Label>
-              <Input id="location" {...register("location")} className="h-12" placeholder="e.g. North 40, Jones Farm" />
+              <Controller
+                name="locationData"
+                control={control}
+                render={({ field }) => (
+                  <LocationCapture value={field.value || {}} onChange={field.onChange} />
+                )}
+              />
             </div>
           </div>
         </section>

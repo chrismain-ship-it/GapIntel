@@ -33,5 +33,10 @@ export interface SoybeanEntryUpdate {
   photoPath?: string;
   notes?: string;
   location?: string;
+  latitude?: number;
+  longitude?: number;
+  city?: string;
+  state?: string;
+  soilTexture?: string;
   syncStatus?: string;
 }

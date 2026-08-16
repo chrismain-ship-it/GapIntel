@@ -35,6 +35,11 @@ export type CornEntryLocal = {
   photoPath?: string | null;
   notes?: string | null;
   location?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  city?: string | null;
+  state?: string | null;
+  soilTexture?: string | null;
   syncStatus: "pending" | "synced" | "error";
   serverId: number | null;
   createdAt: string;
@@ -71,6 +76,11 @@ export type SoybeanEntryLocal = {
   photoPath?: string | null;
   notes?: string | null;
   location?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  city?: string | null;
+  state?: string | null;
+  soilTexture?: string | null;
   syncStatus: "pending" | "synced" | "error";
   serverId: number | null;
   createdAt: string;

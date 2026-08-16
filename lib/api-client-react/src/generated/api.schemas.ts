@@ -83,6 +83,16 @@ export interface CornEntry {
   notes?: string | null;
   /** @nullable */
   location?: string | null;
+  /** @nullable */
+  latitude?: number | null;
+  /** @nullable */
+  longitude?: number | null;
+  /** @nullable */
+  city?: string | null;
+  /** @nullable */
+  state?: string | null;
+  /** @nullable */
+  soilTexture?: string | null;
   syncStatus?: string;
   createdAt: string;
   updatedAt: string;
@@ -122,6 +132,11 @@ export interface CornEntryInput {
   photoPath?: string;
   notes?: string;
   location?: string;
+  latitude?: number;
+  longitude?: number;
+  city?: string;
+  state?: string;
+  soilTexture?: string;
 }
 
 export interface CornEntryUpdate {
@@ -156,6 +171,11 @@ export interface CornEntryUpdate {
   photoPath?: string;
   notes?: string;
   location?: string;
+  latitude?: number;
+  longitude?: number;
+  city?: string;
+  state?: string;
+  soilTexture?: string;
   syncStatus?: string;
 }
 
@@ -239,6 +259,16 @@ export interface SoybeanEntry {
   notes?: string | null;
   /** @nullable */
   location?: string | null;
+  /** @nullable */
+  latitude?: number | null;
+  /** @nullable */
+  longitude?: number | null;
+  /** @nullable */
+  city?: string | null;
+  /** @nullable */
+  state?: string | null;
+  /** @nullable */
+  soilTexture?: string | null;
   syncStatus?: string;
   createdAt: string;
   updatedAt: string;
@@ -273,6 +303,11 @@ export interface SoybeanEntryInput {
   photoPath?: string;
   notes?: string;
   location?: string;
+  latitude?: number;
+  longitude?: number;
+  city?: string;
+  state?: string;
+  soilTexture?: string;
 }
 
 export interface SoybeanEntryUpdate {
@@ -302,6 +337,11 @@ export interface SoybeanEntryUpdate {
   photoPath?: string;
   notes?: string;
   location?: string;
+  latitude?: number;
+  longitude?: number;
+  city?: string;
+  state?: string;
+  soilTexture?: string;
   syncStatus?: string;
 }
 

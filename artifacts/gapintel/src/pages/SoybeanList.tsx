@@ -59,6 +59,11 @@ export function SoybeanList() {
         photoPath: e.photoPath || undefined,
         notes: e.notes || undefined,
         location: e.location || undefined,
+        latitude: e.latitude ?? undefined,
+        longitude: e.longitude ?? undefined,
+        city: e.city || undefined,
+        state: e.state || undefined,
+        soilTexture: e.soilTexture || undefined,
       }));
 
       const res = await syncMutation.mutateAsync({ data: { entries: entriesToSync } });

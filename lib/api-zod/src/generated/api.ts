@@ -71,6 +71,11 @@ export const ListCornEntriesResponseItem = zod.object({
   "photoPath": zod.string().nullish(),
   "notes": zod.string().nullish(),
   "location": zod.string().nullish(),
+  "latitude": zod.number().nullish(),
+  "longitude": zod.number().nullish(),
+  "city": zod.string().nullish(),
+  "state": zod.string().nullish(),
+  "soilTexture": zod.string().nullish(),
   "syncStatus": zod.string().optional(),
   "createdAt": zod.string(),
   "updatedAt": zod.string()
@@ -114,7 +119,12 @@ export const CreateCornEntryBody = zod.object({
   "highPhTolerance": zod.string().optional(),
   "photoPath": zod.string().optional(),
   "notes": zod.string().optional(),
-  "location": zod.string().optional()
+  "location": zod.string().optional(),
+  "latitude": zod.number().optional(),
+  "longitude": zod.number().optional(),
+  "city": zod.string().optional(),
+  "state": zod.string().optional(),
+  "soilTexture": zod.string().optional()
 })
 
 export const CreateCornEntryResponse = zod.object({
@@ -152,6 +162,11 @@ export const CreateCornEntryResponse = zod.object({
   "photoPath": zod.string().nullish(),
   "notes": zod.string().nullish(),
   "location": zod.string().nullish(),
+  "latitude": zod.number().nullish(),
+  "longitude": zod.number().nullish(),
+  "city": zod.string().nullish(),
+  "state": zod.string().nullish(),
+  "soilTexture": zod.string().nullish(),
   "syncStatus": zod.string().optional(),
   "createdAt": zod.string(),
   "updatedAt": zod.string()
@@ -195,7 +210,12 @@ export const SyncCornEntriesBody = zod.object({
   "highPhTolerance": zod.string().optional(),
   "photoPath": zod.string().optional(),
   "notes": zod.string().optional(),
-  "location": zod.string().optional()
+  "location": zod.string().optional(),
+  "latitude": zod.number().optional(),
+  "longitude": zod.number().optional(),
+  "city": zod.string().optional(),
+  "state": zod.string().optional(),
+  "soilTexture": zod.string().optional()
 }))
 })
 
@@ -245,6 +265,11 @@ export const ExportCornEntriesResponse = zod.object({
   "photoPath": zod.string().nullish(),
   "notes": zod.string().nullish(),
   "location": zod.string().nullish(),
+  "latitude": zod.number().nullish(),
+  "longitude": zod.number().nullish(),
+  "city": zod.string().nullish(),
+  "state": zod.string().nullish(),
+  "soilTexture": zod.string().nullish(),
   "syncStatus": zod.string().optional(),
   "createdAt": zod.string(),
   "updatedAt": zod.string()
@@ -290,7 +315,12 @@ export const ImportCornEntriesBody = zod.object({
   "highPhTolerance": zod.string().optional(),
   "photoPath": zod.string().optional(),
   "notes": zod.string().optional(),
-  "location": zod.string().optional()
+  "location": zod.string().optional(),
+  "latitude": zod.number().optional(),
+  "longitude": zod.number().optional(),
+  "city": zod.string().optional(),
+  "state": zod.string().optional(),
+  "soilTexture": zod.string().optional()
 })),
   "clearExisting": zod.boolean().optional()
 })
@@ -342,6 +372,11 @@ export const GetCornEntryResponse = zod.object({
   "photoPath": zod.string().nullish(),
   "notes": zod.string().nullish(),
   "location": zod.string().nullish(),
+  "latitude": zod.number().nullish(),
+  "longitude": zod.number().nullish(),
+  "city": zod.string().nullish(),
+  "state": zod.string().nullish(),
+  "soilTexture": zod.string().nullish(),
   "syncStatus": zod.string().optional(),
   "createdAt": zod.string(),
   "updatedAt": zod.string()
@@ -387,6 +422,11 @@ export const UpdateCornEntryBody = zod.object({
   "photoPath": zod.string().optional(),
   "notes": zod.string().optional(),
   "location": zod.string().optional(),
+  "latitude": zod.number().optional(),
+  "longitude": zod.number().optional(),
+  "city": zod.string().optional(),
+  "state": zod.string().optional(),
+  "soilTexture": zod.string().optional(),
   "syncStatus": zod.string().optional()
 })
 
@@ -425,6 +465,11 @@ export const UpdateCornEntryResponse = zod.object({
   "photoPath": zod.string().nullish(),
   "notes": zod.string().nullish(),
   "location": zod.string().nullish(),
+  "latitude": zod.number().nullish(),
+  "longitude": zod.number().nullish(),
+  "city": zod.string().nullish(),
+  "state": zod.string().nullish(),
+  "soilTexture": zod.string().nullish(),
   "syncStatus": zod.string().optional(),
   "createdAt": zod.string(),
   "updatedAt": zod.string()
@@ -478,6 +523,11 @@ export const ListSoybeanEntriesResponseItem = zod.object({
   "photoPath": zod.string().nullish(),
   "notes": zod.string().nullish(),
   "location": zod.string().nullish(),
+  "latitude": zod.number().nullish(),
+  "longitude": zod.number().nullish(),
+  "city": zod.string().nullish(),
+  "state": zod.string().nullish(),
+  "soilTexture": zod.string().nullish(),
   "syncStatus": zod.string().optional(),
   "createdAt": zod.string(),
   "updatedAt": zod.string()
@@ -516,7 +566,12 @@ export const CreateSoybeanEntryBody = zod.object({
   "growthHabit": zod.string().optional(),
   "photoPath": zod.string().optional(),
   "notes": zod.string().optional(),
-  "location": zod.string().optional()
+  "location": zod.string().optional(),
+  "latitude": zod.number().optional(),
+  "longitude": zod.number().optional(),
+  "city": zod.string().optional(),
+  "state": zod.string().optional(),
+  "soilTexture": zod.string().optional()
 })
 
 export const CreateSoybeanEntryResponse = zod.object({
@@ -549,6 +604,11 @@ export const CreateSoybeanEntryResponse = zod.object({
   "photoPath": zod.string().nullish(),
   "notes": zod.string().nullish(),
   "location": zod.string().nullish(),
+  "latitude": zod.number().nullish(),
+  "longitude": zod.number().nullish(),
+  "city": zod.string().nullish(),
+  "state": zod.string().nullish(),
+  "soilTexture": zod.string().nullish(),
   "syncStatus": zod.string().optional(),
   "createdAt": zod.string(),
   "updatedAt": zod.string()
@@ -587,7 +647,12 @@ export const SyncSoybeanEntriesBody = zod.object({
   "growthHabit": zod.string().optional(),
   "photoPath": zod.string().optional(),
   "notes": zod.string().optional(),
-  "location": zod.string().optional()
+  "location": zod.string().optional(),
+  "latitude": zod.number().optional(),
+  "longitude": zod.number().optional(),
+  "city": zod.string().optional(),
+  "state": zod.string().optional(),
+  "soilTexture": zod.string().optional()
 }))
 })
 
@@ -632,6 +697,11 @@ export const ExportSoybeanEntriesResponse = zod.object({
   "photoPath": zod.string().nullish(),
   "notes": zod.string().nullish(),
   "location": zod.string().nullish(),
+  "latitude": zod.number().nullish(),
+  "longitude": zod.number().nullish(),
+  "city": zod.string().nullish(),
+  "state": zod.string().nullish(),
+  "soilTexture": zod.string().nullish(),
   "syncStatus": zod.string().optional(),
   "createdAt": zod.string(),
   "updatedAt": zod.string()
@@ -672,7 +742,12 @@ export const ImportSoybeanEntriesBody = zod.object({
   "growthHabit": zod.string().optional(),
   "photoPath": zod.string().optional(),
   "notes": zod.string().optional(),
-  "location": zod.string().optional()
+  "location": zod.string().optional(),
+  "latitude": zod.number().optional(),
+  "longitude": zod.number().optional(),
+  "city": zod.string().optional(),
+  "state": zod.string().optional(),
+  "soilTexture": zod.string().optional()
 })),
   "clearExisting": zod.boolean().optional()
 })
@@ -719,6 +794,11 @@ export const GetSoybeanEntryResponse = zod.object({
   "photoPath": zod.string().nullish(),
   "notes": zod.string().nullish(),
   "location": zod.string().nullish(),
+  "latitude": zod.number().nullish(),
+  "longitude": zod.number().nullish(),
+  "city": zod.string().nullish(),
+  "state": zod.string().nullish(),
+  "soilTexture": zod.string().nullish(),
   "syncStatus": zod.string().optional(),
   "createdAt": zod.string(),
   "updatedAt": zod.string()
@@ -759,6 +839,11 @@ export const UpdateSoybeanEntryBody = zod.object({
   "photoPath": zod.string().optional(),
   "notes": zod.string().optional(),
   "location": zod.string().optional(),
+  "latitude": zod.number().optional(),
+  "longitude": zod.number().optional(),
+  "city": zod.string().optional(),
+  "state": zod.string().optional(),
+  "soilTexture": zod.string().optional(),
   "syncStatus": zod.string().optional()
 })
 
@@ -792,6 +877,11 @@ export const UpdateSoybeanEntryResponse = zod.object({
   "photoPath": zod.string().nullish(),
   "notes": zod.string().nullish(),
   "location": zod.string().nullish(),
+  "latitude": zod.number().nullish(),
+  "longitude": zod.number().nullish(),
+  "city": zod.string().nullish(),
+  "state": zod.string().nullish(),
+  "soilTexture": zod.string().nullish(),
   "syncStatus": zod.string().optional(),
   "createdAt": zod.string(),
   "updatedAt": zod.string()
