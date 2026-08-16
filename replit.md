@@ -1,45 +1,67 @@
-# [Project name]
+# GapIntel
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+A PWA field data collection app for agricultural sales reps to rate corn hybrid varieties offline and sync to a central PostgreSQL database.
 
 ## Run & Operate
 
-- `pnpm --filter @workspace/api-server run dev` — run the API server (port 5000)
+- `pnpm --filter @workspace/api-server run dev` — run the API server
+- `pnpm --filter @workspace/gapintel run dev` — run the frontend PWA
 - `pnpm run typecheck` — full typecheck across all packages
-- `pnpm run build` — typecheck + build all packages
 - `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
 - `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
 - Required env: `DATABASE_URL` — Postgres connection string
+- Required env: `DEFAULT_OBJECT_STORAGE_BUCKET_ID`, `PUBLIC_OBJECT_SEARCH_PATHS`, `PRIVATE_OBJECT_DIR` — object storage for photos
 
 ## Stack
 
 - pnpm workspaces, Node.js 24, TypeScript 5.9
+- Frontend: React + Vite PWA (vite-plugin-pwa), IndexedDB via `idb`, wouter routing
 - API: Express 5
 - DB: PostgreSQL + Drizzle ORM
 - Validation: Zod (`zod/v4`), `drizzle-zod`
+- File storage: Replit Object Storage (GCS-backed) for field photos
 - API codegen: Orval (from OpenAPI spec)
 - Build: esbuild (CJS bundle)
 
 ## Where things live
 
-_Populate as you build — short repo map plus pointers to the source-of-truth file for DB schema, API contracts, theme files, etc._
+- `lib/api-spec/openapi.yaml` — API contract source of truth
+- `lib/db/src/schema/cornEntries.ts` — corn entries table schema
+- `artifacts/api-server/src/routes/corn.ts` — corn CRUD, sync, export/import routes
+- `artifacts/api-server/src/routes/auth.ts` — PIN verification (admin PIN: 1432)
+- `artifacts/api-server/src/routes/storage.ts` — photo upload/serve routes
+- `artifacts/gapintel/src/lib/db.ts` — IndexedDB wrapper (offline-first)
+- `artifacts/gapintel/src/pages/` — Dashboard, NewEntry, EntryDetail, Admin
+- `attached_assets/ChatGPT_Image_Aug_15,_2026,_08_52_46_PM_1786849225034.png` — app logo
 
 ## Architecture decisions
 
-_Populate as you build — non-obvious choices a reader couldn't infer from the code (3-5 bullets)._
+- **Offline-first:** All entries write to IndexedDB first; server sync is manual (button-triggered) to work in no-signal field conditions.
+- **PIN-based admin:** No user auth system; admin functions locked behind PIN 1432 entered in-app.
+- **Sync by localId:** Each offline entry gets a `crypto.randomUUID()` localId; the sync endpoint upserts by localId to avoid duplicates.
+- **Orval integer type workaround:** Orval v8.23 generates `zod.int()` for OpenAPI `integer` types, which doesn't exist in Zod v3. Codegen uses `type: number` in the spec and a post-processing `sed` step replaces any `zod.int()` → `zod.number()` in generated files.
+- **Object storage for photos:** Photos go to Replit GCS-backed storage via presigned URLs; only the `objectPath` string is stored in the DB.
 
 ## Product
 
-_Describe the high-level user-facing capabilities of this app once they exist._
+- Dashboard with crop tabs (Corn active; Soybean/Cotton coming soon), search, and Sync button
+- Full corn hybrid rating form: 30+ fields covering agronomic traits, disease ratings, harvest/environment ratings, and photo capture
+- Admin screen (PIN 1432): download/upload JSON database, clear local data
+- Dark mode toggle persisted to localStorage
+- PWA installable to home screen
 
 ## User preferences
 
-_Populate as you build — explicit user instructions worth remembering across sessions._
+- Color palette: #0063A6 (primary blue), #000000 (black), #FFFFFF (white)
+- Admin PIN: 1432
+- Soybean and cotton databases to be added later
 
 ## Gotchas
 
-_Populate as you build — sharp edges, "always run X before Y" rules._
+- After changing `lib/api-spec/openapi.yaml`, run codegen then apply the `sed` fix: `sed -i 's/zod\\.int()/zod.number()/g' lib/api-zod/src/generated/api.ts lib/api-client-react/src/generated/api.ts lib/api-client-react/src/generated/api.schemas.ts`
+- The codegen script (`pnpm --filter @workspace/api-spec run codegen`) does both orval + typecheck:libs. Run it then apply the sed patch before checking types.
 
 ## Pointers
 
 - See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details
+- See the `object-storage` skill for photo storage details

@@ -1,0 +1,210 @@
+import { Router, type IRouter } from "express";
+import { eq, like, or } from "drizzle-orm";
+import { db, cornEntriesTable } from "@workspace/db";
+import {
+  CreateCornEntryBody,
+  UpdateCornEntryBody,
+  UpdateCornEntryParams,
+  GetCornEntryParams,
+  DeleteCornEntryParams,
+  SyncCornEntriesBody,
+  ListCornEntriesQueryParams,
+  ImportCornEntriesBody,
+} from "@workspace/api-zod";
+
+const router: IRouter = Router();
+
+// List corn entries
+router.get("/corn-entries", async (req, res): Promise<void> => {
+  const query = ListCornEntriesQueryParams.safeParse(req.query);
+  if (!query.success) {
+    res.status(400).json({ error: query.error.message });
+    return;
+  }
+
+  let rows = await db
+    .select()
+    .from(cornEntriesTable)
+    .orderBy(cornEntriesTable.createdAt);
+
+  if (query.data.search) {
+    const search = query.data.search.toLowerCase();
+    rows = rows.filter(
+      (r) =>
+        r.hybridName.toLowerCase().includes(search) ||
+        (r.traits ?? "").toLowerCase().includes(search),
+    );
+  }
+
+  if (query.data.crop) {
+    rows = rows.filter((r) => r.crop === query.data.crop);
+  }
+
+  res.json(rows);
+});
+
+// Create corn entry
+router.post("/corn-entries", async (req, res): Promise<void> => {
+  const parsed = CreateCornEntryBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+
+  const [entry] = await db
+    .insert(cornEntriesTable)
+    .values({
+      ...parsed.data,
+      syncStatus: "synced",
+    })
+    .returning();
+
+  res.status(201).json(entry);
+});
+
+// Sync (bulk upsert) corn entries from local device
+router.post("/corn-entries/sync", async (req, res): Promise<void> => {
+  const parsed = SyncCornEntriesBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+
+  const ids: number[] = [];
+  let errors = 0;
+
+  for (const entry of parsed.data.entries) {
+    try {
+      // Upsert: check if localId already exists
+      if (entry.localId) {
+        const existing = await db
+          .select()
+          .from(cornEntriesTable)
+          .where(eq(cornEntriesTable.localId, entry.localId));
+
+        if (existing.length > 0) {
+          const [updated] = await db
+            .update(cornEntriesTable)
+            .set({ ...entry, syncStatus: "synced", updatedAt: new Date() })
+            .where(eq(cornEntriesTable.localId, entry.localId))
+            .returning();
+          ids.push(updated.id);
+          continue;
+        }
+      }
+
+      const [inserted] = await db
+        .insert(cornEntriesTable)
+        .values({ ...entry, syncStatus: "synced" })
+        .returning();
+      ids.push(inserted.id);
+    } catch {
+      errors++;
+    }
+  }
+
+  res.json({ synced: ids.length, errors, ids });
+});
+
+// Export all entries
+router.get("/corn-entries/export", async (_req, res): Promise<void> => {
+  const entries = await db.select().from(cornEntriesTable).orderBy(cornEntriesTable.createdAt);
+  res.json({ entries, exportedAt: new Date().toISOString() });
+});
+
+// Import entries
+router.post("/corn-entries/import", async (req, res): Promise<void> => {
+  const parsed = ImportCornEntriesBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+
+  if (parsed.data.clearExisting) {
+    await db.delete(cornEntriesTable);
+  }
+
+  let imported = 0;
+  for (const entry of parsed.data.entries) {
+    try {
+      await db.insert(cornEntriesTable).values({ ...entry, syncStatus: "synced" });
+      imported++;
+    } catch {
+      // skip duplicates or invalid entries
+    }
+  }
+
+  res.json({ imported });
+});
+
+// Get single corn entry
+router.get("/corn-entries/:id", async (req, res): Promise<void> => {
+  const params = GetCornEntryParams.safeParse(req.params);
+  if (!params.success) {
+    res.status(400).json({ error: params.error.message });
+    return;
+  }
+
+  const [entry] = await db
+    .select()
+    .from(cornEntriesTable)
+    .where(eq(cornEntriesTable.id, params.data.id));
+
+  if (!entry) {
+    res.status(404).json({ error: "Corn entry not found" });
+    return;
+  }
+
+  res.json(entry);
+});
+
+// Update corn entry
+router.patch("/corn-entries/:id", async (req, res): Promise<void> => {
+  const params = UpdateCornEntryParams.safeParse(req.params);
+  if (!params.success) {
+    res.status(400).json({ error: params.error.message });
+    return;
+  }
+
+  const parsed = UpdateCornEntryBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+
+  const [entry] = await db
+    .update(cornEntriesTable)
+    .set({ ...parsed.data, updatedAt: new Date() })
+    .where(eq(cornEntriesTable.id, params.data.id))
+    .returning();
+
+  if (!entry) {
+    res.status(404).json({ error: "Corn entry not found" });
+    return;
+  }
+
+  res.json(entry);
+});
+
+// Delete corn entry
+router.delete("/corn-entries/:id", async (req, res): Promise<void> => {
+  const params = DeleteCornEntryParams.safeParse(req.params);
+  if (!params.success) {
+    res.status(400).json({ error: params.error.message });
+    return;
+  }
+
+  const [entry] = await db
+    .delete(cornEntriesTable)
+    .where(eq(cornEntriesTable.id, params.data.id))
+    .returning();
+
+  if (!entry) {
+    res.status(404).json({ error: "Corn entry not found" });
+    return;
+  }
+
+  res.sendStatus(204);
+});
+
+export default router;

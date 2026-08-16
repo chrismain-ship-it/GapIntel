@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "GapIntel"
+description = "A PWA field data collection app for agricultural sales reps. Captures corn (and future soybean/cotton) hybrid trait ratings offline using IndexedDB, syncs to a central PostgreSQL database, supports camera photo capture, and includes an admin setup screen protected by PIN 1432 for database upload/download."
+version = "1.0.0"
+id = "artifacts/gapintel"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 19650
+
+[services.development]
+run = "pnpm --filter @workspace/gapintel run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/gapintel", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/gapintel/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "19650"
+BASE_PATH = "/"

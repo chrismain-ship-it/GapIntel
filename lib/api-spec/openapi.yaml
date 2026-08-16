@@ -3,20 +3,25 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: GapIntel field data collection API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: auth
+    description: Authentication
+  - name: corn
+    description: Corn variety entries
+  - name: storage
+    description: File storage
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,13 +29,519 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /auth/verify-pin:
+    post:
+      operationId: verifyPin
+      tags: [auth]
+      summary: Verify admin PIN
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PinInput"
+      responses:
+        "200":
+          description: PIN verified
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PinResult"
+        "401":
+          description: Invalid PIN
+
+  /corn-entries:
+    get:
+      operationId: listCornEntries
+      tags: [corn]
+      summary: List all corn entries
+      parameters:
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: crop
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of corn entries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CornEntry"
+    post:
+      operationId: createCornEntry
+      tags: [corn]
+      summary: Create a corn entry
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CornEntryInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CornEntry"
+
+  /corn-entries/sync:
+    post:
+      operationId: syncCornEntries
+      tags: [corn]
+      summary: Bulk sync corn entries from local device
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SyncInput"
+      responses:
+        "200":
+          description: Sync result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SyncResult"
+
+  /corn-entries/export:
+    get:
+      operationId: exportCornEntries
+      tags: [corn]
+      summary: Export all corn entries as JSON
+      responses:
+        "200":
+          description: Export data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExportData"
+
+  /corn-entries/import:
+    post:
+      operationId: importCornEntries
+      tags: [corn]
+      summary: Import corn entries from JSON
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ImportInput"
+      responses:
+        "200":
+          description: Import result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImportResult"
+
+  /corn-entries/{id}:
+    get:
+      operationId: getCornEntry
+      tags: [corn]
+      summary: Get a corn entry by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: number
+      responses:
+        "200":
+          description: Corn entry
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CornEntry"
+        "404":
+          description: Not found
+    patch:
+      operationId: updateCornEntry
+      tags: [corn]
+      summary: Update a corn entry
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CornEntryUpdate"
+      responses:
+        "200":
+          description: Updated corn entry
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CornEntry"
+        "404":
+          description: Not found
+    delete:
+      operationId: deleteCornEntry
+      tags: [corn]
+      summary: Delete a corn entry
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: number
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+
+  /storage/uploads/request-url:
+    post:
+      operationId: requestUploadUrl
+      tags: [storage]
+      summary: Request a presigned upload URL for a photo
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RequestUploadUrlInput"
+      responses:
+        "200":
+          description: Presigned upload URL
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UploadUrlResult"
+
+  /storage/objects/{objectPath}:
+    get:
+      operationId: getStorageObject
+      tags: [storage]
+      summary: Serve a stored object
+      parameters:
+        - name: objectPath
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Object content
+        "404":
+          description: Not found
+
 components:
   schemas:
     HealthStatus:
       type: object
+      required: [status]
       properties:
         status:
           type: string
-      required:
-        - status
 
+    PinInput:
+      type: object
+      required: [pin]
+      properties:
+        pin:
+          type: string
+
+    PinResult:
+      type: object
+      required: [success]
+      properties:
+        success:
+          type: boolean
+
+    CornEntry:
+      type: object
+      required: [id, hybridName, crop, createdAt, updatedAt]
+      properties:
+        id:
+          type: number
+        localId:
+          type: ["string", "null"]
+        crop:
+          type: string
+        hybridName:
+          type: string
+        traits:
+          type: ["string", "null"]
+        rm:
+          type: ["integer", "null"]
+        plantHeight:
+          type: ["string", "null"]
+        earHeight:
+          type: ["string", "null"]
+        earFlex:
+          type: ["string", "null"]
+        emergence:
+          type: ["integer", "null"]
+        earlyVigor:
+          type: ["integer", "null"]
+        rootRating:
+          type: ["integer", "null"]
+        stalkRating:
+          type: ["integer", "null"]
+        staygreen:
+          type: ["integer", "null"]
+        testWeight:
+          type: ["integer", "null"]
+        droughtTolerance:
+          type: ["integer", "null"]
+        drydown:
+          type: ["integer", "null"]
+        dualPurpose:
+          type: ["string", "null"]
+        greensnap:
+          type: ["integer", "null"]
+        gossWilt:
+          type: ["integer", "null"]
+        grayLeafSpot:
+          type: ["integer", "null"]
+        anthracnose:
+          type: ["integer", "null"]
+        nclb:
+          type: ["integer", "null"]
+        southernRust:
+          type: ["integer", "null"]
+        tarSpot:
+          type: ["integer", "null"]
+        earlyHarvest:
+          type: ["string", "null"]
+        lateHarvest:
+          type: ["string", "null"]
+        highYieldEnv:
+          type: ["string", "null"]
+        lowYieldEnv:
+          type: ["string", "null"]
+        highPhTolerance:
+          type: ["string", "null"]
+        photoPath:
+          type: ["string", "null"]
+        notes:
+          type: ["string", "null"]
+        location:
+          type: ["string", "null"]
+        syncStatus:
+          type: string
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+
+    CornEntryInput:
+      type: object
+      required: [hybridName, crop]
+      properties:
+        localId:
+          type: string
+        crop:
+          type: string
+        hybridName:
+          type: string
+        traits:
+          type: string
+        rm:
+          type: number
+        plantHeight:
+          type: string
+        earHeight:
+          type: string
+        earFlex:
+          type: string
+        emergence:
+          type: number
+        earlyVigor:
+          type: number
+        rootRating:
+          type: number
+        stalkRating:
+          type: number
+        staygreen:
+          type: number
+        testWeight:
+          type: number
+        droughtTolerance:
+          type: number
+        drydown:
+          type: number
+        dualPurpose:
+          type: string
+        greensnap:
+          type: number
+        gossWilt:
+          type: number
+        grayLeafSpot:
+          type: number
+        anthracnose:
+          type: number
+        nclb:
+          type: number
+        southernRust:
+          type: number
+        tarSpot:
+          type: number
+        earlyHarvest:
+          type: string
+        lateHarvest:
+          type: string
+        highYieldEnv:
+          type: string
+        lowYieldEnv:
+          type: string
+        highPhTolerance:
+          type: string
+        photoPath:
+          type: string
+        notes:
+          type: string
+        location:
+          type: string
+
+    CornEntryUpdate:
+      type: object
+      properties:
+        hybridName:
+          type: string
+        traits:
+          type: string
+        rm:
+          type: number
+        plantHeight:
+          type: string
+        earHeight:
+          type: string
+        earFlex:
+          type: string
+        emergence:
+          type: number
+        earlyVigor:
+          type: number
+        rootRating:
+          type: number
+        stalkRating:
+          type: number
+        staygreen:
+          type: number
+        testWeight:
+          type: number
+        droughtTolerance:
+          type: number
+        drydown:
+          type: number
+        dualPurpose:
+          type: string
+        greensnap:
+          type: number
+        gossWilt:
+          type: number
+        grayLeafSpot:
+          type: number
+        anthracnose:
+          type: number
+        nclb:
+          type: number
+        southernRust:
+          type: number
+        tarSpot:
+          type: number
+        earlyHarvest:
+          type: string
+        lateHarvest:
+          type: string
+        highYieldEnv:
+          type: string
+        lowYieldEnv:
+          type: string
+        highPhTolerance:
+          type: string
+        photoPath:
+          type: string
+        notes:
+          type: string
+        location:
+          type: string
+        syncStatus:
+          type: string
+
+    SyncInput:
+      type: object
+      required: [entries]
+      properties:
+        entries:
+          type: array
+          items:
+            $ref: "#/components/schemas/CornEntryInput"
+
+    SyncResult:
+      type: object
+      required: [synced, errors]
+      properties:
+        synced:
+          type: number
+        errors:
+          type: number
+        ids:
+          type: array
+          items:
+            type: number
+
+    ExportData:
+      type: object
+      required: [entries, exportedAt]
+      properties:
+        entries:
+          type: array
+          items:
+            $ref: "#/components/schemas/CornEntry"
+        exportedAt:
+          type: string
+
+    ImportInput:
+      type: object
+      required: [entries]
+      properties:
+        entries:
+          type: array
+          items:
+            $ref: "#/components/schemas/CornEntryInput"
+        clearExisting:
+          type: boolean
+
+    ImportResult:
+      type: object
+      required: [imported]
+      properties:
+        imported:
+          type: number
+
+    RequestUploadUrlInput:
+      type: object
+      required: [name, size, contentType]
+      properties:
+        name:
+          type: string
+        size:
+          type: number
+        contentType:
+          type: string
+
+    UploadUrlResult:
+      type: object
+      required: [uploadURL, objectPath]
+      properties:
+        uploadURL:
+          type: string
+        objectPath:
+          type: string

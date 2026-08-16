@@ -1,0 +1,57 @@
+import {
+  pgTable,
+  serial,
+  text,
+  integer,
+  timestamp,
+} from "drizzle-orm/pg-core";
+import { createInsertSchema } from "drizzle-zod";
+import { z } from "zod/v4";
+
+export const cornEntriesTable = pgTable("corn_entries", {
+  id: serial("id").primaryKey(),
+  localId: text("local_id"),
+  crop: text("crop").notNull().default("corn"),
+  hybridName: text("hybrid_name").notNull(),
+  traits: text("traits"),
+  rm: integer("rm"),
+  plantHeight: text("plant_height"),
+  earHeight: text("ear_height"),
+  earFlex: text("ear_flex"),
+  emergence: integer("emergence"),
+  earlyVigor: integer("early_vigor"),
+  rootRating: integer("root_rating"),
+  stalkRating: integer("stalk_rating"),
+  staygreen: integer("staygreen"),
+  testWeight: integer("test_weight"),
+  droughtTolerance: integer("drought_tolerance"),
+  drydown: integer("drydown"),
+  dualPurpose: text("dual_purpose"),
+  greensnap: integer("greensnap"),
+  gossWilt: integer("goss_wilt"),
+  grayLeafSpot: integer("gray_leaf_spot"),
+  anthracnose: integer("anthracnose"),
+  nclb: integer("nclb"),
+  southernRust: integer("southern_rust"),
+  tarSpot: integer("tar_spot"),
+  earlyHarvest: text("early_harvest"),
+  lateHarvest: text("late_harvest"),
+  highYieldEnv: text("high_yield_env"),
+  lowYieldEnv: text("low_yield_env"),
+  highPhTolerance: text("high_ph_tolerance"),
+  photoPath: text("photo_path"),
+  notes: text("notes"),
+  location: text("location"),
+  syncStatus: text("sync_status").notNull().default("synced"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+export const insertCornEntrySchema = createInsertSchema(cornEntriesTable).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export type InsertCornEntry = z.infer<typeof insertCornEntrySchema>;
+export type CornEntry = typeof cornEntriesTable.$inferSelect;

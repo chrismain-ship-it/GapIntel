@@ -1,0 +1,1 @@
+- [Codegen zod.int() workaround](codegen-zod-int-workaround.md) — Orval v8.23 generates zod.int() which doesn't exist in Zod v3; must sed-patch generated files after every codegen run.
