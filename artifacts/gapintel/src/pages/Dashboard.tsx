@@ -32,6 +32,7 @@ export function Dashboard() {
       const entriesToSync = pendingEntries.map(e => ({
         localId: e.localId,
         crop: e.crop,
+        supplier: e.supplier || undefined,
         hybridName: e.hybridName,
         traits: e.traits || undefined,
         rm: e.rm || undefined,

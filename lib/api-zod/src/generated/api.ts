@@ -40,6 +40,7 @@ export const ListCornEntriesResponseItem = zod.object({
   "id": zod.number(),
   "localId": zod.string().nullish(),
   "crop": zod.string(),
+  "supplier": zod.string().nullish(),
   "hybridName": zod.string(),
   "traits": zod.string().nullish(),
   "rm": zod.number().nullish(),
@@ -83,6 +84,7 @@ export const ListCornEntriesResponse = zod.array(ListCornEntriesResponseItem)
 export const CreateCornEntryBody = zod.object({
   "localId": zod.string().optional(),
   "crop": zod.string(),
+  "supplier": zod.string().optional(),
   "hybridName": zod.string(),
   "traits": zod.string().optional(),
   "rm": zod.number().optional(),
@@ -119,6 +121,7 @@ export const CreateCornEntryResponse = zod.object({
   "id": zod.number(),
   "localId": zod.string().nullish(),
   "crop": zod.string(),
+  "supplier": zod.string().nullish(),
   "hybridName": zod.string(),
   "traits": zod.string().nullish(),
   "rm": zod.number().nullish(),
@@ -162,6 +165,7 @@ export const SyncCornEntriesBody = zod.object({
   "entries": zod.array(zod.object({
   "localId": zod.string().optional(),
   "crop": zod.string(),
+  "supplier": zod.string().optional(),
   "hybridName": zod.string(),
   "traits": zod.string().optional(),
   "rm": zod.number().optional(),
@@ -210,6 +214,7 @@ export const ExportCornEntriesResponse = zod.object({
   "id": zod.number(),
   "localId": zod.string().nullish(),
   "crop": zod.string(),
+  "supplier": zod.string().nullish(),
   "hybridName": zod.string(),
   "traits": zod.string().nullish(),
   "rm": zod.number().nullish(),
@@ -255,6 +260,7 @@ export const ImportCornEntriesBody = zod.object({
   "entries": zod.array(zod.object({
   "localId": zod.string().optional(),
   "crop": zod.string(),
+  "supplier": zod.string().optional(),
   "hybridName": zod.string(),
   "traits": zod.string().optional(),
   "rm": zod.number().optional(),
@@ -305,6 +311,7 @@ export const GetCornEntryResponse = zod.object({
   "id": zod.number(),
   "localId": zod.string().nullish(),
   "crop": zod.string(),
+  "supplier": zod.string().nullish(),
   "hybridName": zod.string(),
   "traits": zod.string().nullish(),
   "rm": zod.number().nullish(),
@@ -349,6 +356,7 @@ export const UpdateCornEntryParams = zod.object({
 })
 
 export const UpdateCornEntryBody = zod.object({
+  "supplier": zod.string().optional(),
   "hybridName": zod.string().optional(),
   "traits": zod.string().optional(),
   "rm": zod.number().optional(),
@@ -386,6 +394,7 @@ export const UpdateCornEntryResponse = zod.object({
   "id": zod.number(),
   "localId": zod.string().nullish(),
   "crop": zod.string(),
+  "supplier": zod.string().nullish(),
   "hybridName": zod.string(),
   "traits": zod.string().nullish(),
   "rm": zod.number().nullish(),

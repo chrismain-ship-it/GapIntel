@@ -4,6 +4,7 @@ import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 export type CornEntryLocal = {
   localId: string;
   crop: string;
+  supplier?: string | null;
   hybridName: string;
   traits?: string | null;
   rm?: number | null;

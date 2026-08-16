@@ -11,6 +11,8 @@ export interface CornEntry {
   /** @nullable */
   localId?: string | null;
   crop: string;
+  /** @nullable */
+  supplier?: string | null;
   hybridName: string;
   /** @nullable */
   traits?: string | null;

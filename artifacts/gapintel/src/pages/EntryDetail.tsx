@@ -11,6 +11,14 @@ import { cn } from "@/lib/utils";
 import type { CornEntryLocal } from "@/lib/db";
 
 // ─── Option sets (match CornForm) ────────────────────────────────────────────
+const CORN_SUPPLIERS = [
+  { label: "Corn States", value: "Corn States" },
+  { label: "Thurston", value: "Thurston Genetics" },
+  { label: "GDM", value: "GDM" },
+  { label: "Peterson", value: "Peterson" },
+  { label: "Greenleaf", value: "Greenleaf" },
+  { label: "IFSI", value: "IFSI" },
+];
 const TRAITS = ["Conv","RR","LL","LRE","PCE","T","VT2P","VT4P","SS","SSP","DS","V","DV","AA","GT/LL","Q","Vorceed"];
 const HEIGHTS = [{ label:"S", value:"S" },{ label:"M", value:"M" },{ label:"MT", value:"MT" },{ label:"T", value:"T" }];
 const EAR_HEIGHTS = [{ label:"L", value:"L" },{ label:"M", value:"M" },{ label:"MT", value:"MT" },{ label:"T", value:"T" }];
@@ -40,6 +48,7 @@ const SECTIONS: { title: string; fields: FieldDef[] }[] = [
   {
     title: "Basic Info",
     fields: [
+      { key: "supplier", label: "Supplier", type: "segment", options: CORN_SUPPLIERS },
       { key: "rm", label: "Relative Maturity (RM)", type: "rm", min: 78, max: 122 },
       { key: "traits", label: "Traits", type: "traits" },
       { key: "plantHeight", label: "Plant Height", type: "segment", options: HEIGHTS, labelMap: HEIGHT_LABELS },

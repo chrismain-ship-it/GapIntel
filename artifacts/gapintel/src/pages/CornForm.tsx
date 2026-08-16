@@ -13,6 +13,14 @@ import { useLocation } from "wouter";
 import { useToast } from "@/hooks/use-toast";
 import type { CornEntryLocal } from "@/lib/db";
 
+const CORN_SUPPLIERS = [
+  { label: "Corn States", value: "Corn States" },
+  { label: "Thurston", value: "Thurston Genetics" },
+  { label: "GDM", value: "GDM" },
+  { label: "Peterson", value: "Peterson" },
+  { label: "Greenleaf", value: "Greenleaf" },
+  { label: "IFSI", value: "IFSI" },
+];
 const TRAITS = ["Conv", "RR", "LL", "LRE", "PCE", "T", "VT2P", "VT4P", "SS", "SSP", "DS", "V", "DV", "AA", "GT/LL", "Q", "Vorceed"];
 const HEIGHTS = [
   { label: "Short", value: "S" },
@@ -48,6 +56,7 @@ export function CornForm({ existingEntry }: { existingEntry?: CornEntryLocal, pa
       ...existingEntry,
       traits: existingEntry.traits ? existingEntry.traits.split(',') : []
     } : {
+      supplier: "",
       hybridName: "",
       location: "",
       notes: "",
@@ -86,6 +95,7 @@ export function CornForm({ existingEntry }: { existingEntry?: CornEntryLocal, pa
       const entry: CornEntryLocal = {
         localId: existingEntry?.localId || crypto.randomUUID(),
         crop: "corn",
+        supplier: data.supplier || null,
         hybridName: data.hybridName,
         traits: data.traits.length > 0 ? data.traits.join(',') : null,
         rm: data.rm || null,
@@ -152,7 +162,13 @@ export function CornForm({ existingEntry }: { existingEntry?: CornEntryLocal, pa
         <section className="space-y-5">
           <div className="space-y-4 bg-card p-5 rounded-xl border shadow-sm">
             <h2 className="text-lg font-bold border-b pb-2">Basic Info</h2>
-            
+
+            <div className="space-y-2">
+              <Label className="text-base">Supplier</Label>
+              <Controller name="supplier" control={control}
+                render={({ field }) => <SegmentedControl options={CORN_SUPPLIERS} value={field.value} onChange={field.onChange} />} />
+            </div>
+
             <div className="space-y-2">
               <Label htmlFor="hybridName" className="text-base">Hybrid Name *</Label>
               <Input id="hybridName" {...register("hybridName", { required: true })} className="h-12 text-lg" placeholder="e.g. DKC65-95" />

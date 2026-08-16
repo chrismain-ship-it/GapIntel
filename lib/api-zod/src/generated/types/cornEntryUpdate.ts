@@ -7,6 +7,7 @@
  */
 
 export interface CornEntryUpdate {
+  supplier?: string;
   hybridName?: string;
   traits?: string;
   rm?: number;

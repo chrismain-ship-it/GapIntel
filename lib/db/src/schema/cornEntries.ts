@@ -12,6 +12,7 @@ export const cornEntriesTable = pgTable("corn_entries", {
   id: serial("id").primaryKey(),
   localId: text("local_id"),
   crop: text("crop").notNull().default("corn"),
+  supplier: text("supplier"),
   hybridName: text("hybrid_name").notNull(),
   traits: text("traits"),
   rm: integer("rm"),

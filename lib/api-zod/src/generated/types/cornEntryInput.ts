@@ -9,6 +9,7 @@
 export interface CornEntryInput {
   localId?: string;
   crop: string;
+  supplier?: string;
   hybridName: string;
   traits?: string;
   rm?: number;

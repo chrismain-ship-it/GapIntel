@@ -424,6 +424,8 @@ components:
           type: ["string", "null"]
         crop:
           type: string
+        supplier:
+          type: ["string", "null"]
         hybridName:
           type: string
         traits:
@@ -499,6 +501,8 @@ components:
           type: string
         crop:
           type: string
+        supplier:
+          type: string
         hybridName:
           type: string
         traits:
@@ -563,6 +567,8 @@ components:
     CornEntryUpdate:
       type: object
       properties:
+        supplier:
+          type: string
         hybridName:
           type: string
         traits:

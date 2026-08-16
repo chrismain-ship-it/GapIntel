@@ -22,6 +22,8 @@ export interface CornEntry {
   /** @nullable */
   localId?: string | null;
   crop: string;
+  /** @nullable */
+  supplier?: string | null;
   hybridName: string;
   /** @nullable */
   traits?: string | null;
@@ -89,6 +91,7 @@ export interface CornEntry {
 export interface CornEntryInput {
   localId?: string;
   crop: string;
+  supplier?: string;
   hybridName: string;
   traits?: string;
   rm?: number;
@@ -122,6 +125,7 @@ export interface CornEntryInput {
 }
 
 export interface CornEntryUpdate {
+  supplier?: string;
   hybridName?: string;
   traits?: string;
   rm?: number;
