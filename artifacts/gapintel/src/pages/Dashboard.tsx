@@ -10,12 +10,6 @@ import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 
-const CROP_ICONS: Record<string, React.ReactNode> = {
-  corn: <Wheat size={20} />,
-  soybeans: <Sprout size={20} />,
-  cotton: <Leaf size={20} />,
-};
-
 export function Dashboard() {
   const [, setLocation] = useLocation();
   const { data: entries = [], isLoading } = useLocalEntries();
@@ -106,6 +100,7 @@ export function Dashboard() {
     {
       id: "corn",
       label: "Corn",
+      icon: <Wheat size={18} />,
       count: entries.filter((e) => e.crop === "corn").length,
       pending: pendingEntries.length,
       onClick: () => setActiveCrop("corn"),
@@ -113,6 +108,7 @@ export function Dashboard() {
     {
       id: "soybeans",
       label: "Soybeans",
+      icon: <Sprout size={18} />,
       count: soybeanEntries.length,
       pending: 0,
       onClick: () => setLocation("/soybeans"),
@@ -120,6 +116,7 @@ export function Dashboard() {
     {
       id: "cotton",
       label: "Cotton",
+      icon: <Leaf size={18} />,
       count: cottonEntries.length,
       pending: 0,
       onClick: () => setLocation("/cotton"),
@@ -129,173 +126,160 @@ export function Dashboard() {
   return (
     <div className="flex flex-col min-h-[calc(100vh-96px)] bg-muted/30">
 
-    {/* ── Two-column body ── */}
-    <div className="flex flex-1 min-h-0">
-
-      {/* ── Left Sidebar ── */}
-      <aside className="w-48 bg-card border-r flex-shrink-0 sticky top-24 self-start h-[calc(100vh-96px)] flex flex-col">
-        <div className="px-3 pt-4 pb-2">
-          <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground px-2 mb-2">
-            Crops
-          </p>
-          <div className="space-y-1">
-            {cropNav.map((crop) => {
-              const isActive = activeCrop === crop.id && crop.id === "corn";
-              return (
-                <button
-                  key={crop.id}
-                  onClick={crop.onClick}
-                  className={cn(
-                    "w-full rounded-xl px-3 py-3 text-left transition-all group",
+      {/* ── Crop cards ── */}
+      <div className="px-4 pt-4 pb-2 grid grid-cols-3 gap-3">
+        {cropNav.map((crop) => {
+          const isActive = activeCrop === crop.id && crop.id === "corn";
+          return (
+            <button
+              key={crop.id}
+              onClick={crop.onClick}
+              className={cn(
+                "rounded-xl border p-4 text-left transition-all shadow-sm",
+                isActive
+                  ? "bg-primary text-primary-foreground border-primary shadow-md"
+                  : "bg-card hover:border-primary/40 hover:shadow-md",
+              )}
+            >
+              <div className="flex items-center justify-between mb-3">
+                <span className={cn(isActive ? "text-primary-foreground/70" : "text-muted-foreground")}>
+                  {crop.icon}
+                </span>
+                {crop.pending > 0 && (
+                  <span className={cn(
+                    "text-[10px] font-bold rounded-full w-5 h-5 flex items-center justify-center",
                     isActive
-                      ? "bg-primary text-primary-foreground shadow-sm"
-                      : "hover:bg-muted text-foreground",
-                  )}
-                >
-                  <div className="flex items-center justify-between mb-1.5">
-                    <span className={cn("transition-colors", isActive ? "text-primary-foreground/80" : "text-muted-foreground")}>
-                      {CROP_ICONS[crop.id]}
-                    </span>
-                    {crop.pending > 0 && (
-                      <span className={cn(
-                        "text-[10px] font-bold rounded-full w-4 h-4 flex items-center justify-center",
-                        isActive ? "bg-white/20 text-white" : "bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300",
-                      )}>
-                        {crop.pending}
-                      </span>
-                    )}
-                  </div>
-                  <div className={cn(
-                    "text-2xl font-black leading-none tabular-nums",
-                    isActive ? "text-primary-foreground" : "text-primary",
+                      ? "bg-white/20 text-white"
+                      : "bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300",
                   )}>
-                    {crop.count}
-                  </div>
-                  <div className={cn(
-                    "text-[11px] font-semibold uppercase tracking-wide mt-0.5",
-                    isActive ? "text-primary-foreground/75" : "text-muted-foreground",
-                  )}>
-                    {crop.label}
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Spacer + sync button at bottom */}
-        <div className="mt-auto px-3 pb-4">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={handleSync}
-            disabled={pendingEntries.length === 0 || syncMutation.isPending}
-            className="w-full gap-2 text-xs"
-          >
-            <RefreshCcw size={13} className={cn(syncMutation.isPending && "animate-spin")} />
-            Sync Corn
-            {pendingEntries.length > 0 && (
-              <span className="bg-primary text-primary-foreground text-[10px] rounded-full w-4 h-4 flex items-center justify-center ml-auto">
-                {pendingEntries.length}
-              </span>
-            )}
-          </Button>
-        </div>
-      </aside>
-
-      {/* ── Main Content ── */}
-      <div className="flex-1 flex flex-col min-w-0">
-        {/* Entry list */}
-        <div className="flex-1 p-4 pb-24 overflow-y-auto">
-          {isLoading ? (
-            <div className="space-y-3">
-              {[1, 2, 3].map((i) => (
-                <div key={i} className="h-24 bg-card rounded-xl border animate-pulse" />
-              ))}
-            </div>
-          ) : filteredEntries.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-20 text-center px-4">
-              <div className="w-20 h-20 bg-primary/10 text-primary rounded-full flex items-center justify-center mb-6">
-                <Sprout size={40} />
+                    {crop.pending}
+                  </span>
+                )}
               </div>
-              <h3 className="text-xl font-semibold mb-2">No corn entries yet</h3>
-              <p className="text-muted-foreground mb-8 max-w-xs">
-                Tap the + button to add your first field observation.
-              </p>
+              <div className={cn(
+                "text-3xl font-black tabular-nums leading-none mb-1",
+                isActive ? "text-primary-foreground" : "text-primary",
+              )}>
+                {crop.count}
+              </div>
+              <div className={cn(
+                "text-xs font-semibold uppercase tracking-wider",
+                isActive ? "text-primary-foreground/75" : "text-muted-foreground",
+              )}>
+                {crop.label}
+              </div>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* ── Sync row ── */}
+      <div className="px-4 py-2 flex justify-end">
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={handleSync}
+          disabled={pendingEntries.length === 0 || syncMutation.isPending}
+          className="gap-2 text-xs"
+        >
+          <RefreshCcw size={13} className={cn(syncMutation.isPending && "animate-spin")} />
+          Sync Corn
+          {pendingEntries.length > 0 && (
+            <span className="bg-primary text-primary-foreground text-[10px] rounded-full w-4 h-4 flex items-center justify-center">
+              {pendingEntries.length}
+            </span>
+          )}
+        </Button>
+      </div>
+
+      {/* ── Entry list ── */}
+      <div className="flex-1 px-4 pb-28 overflow-y-auto">
+        {isLoading ? (
+          <div className="space-y-3">
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="h-24 bg-card rounded-xl border animate-pulse" />
+            ))}
+          </div>
+        ) : filteredEntries.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-20 text-center px-4">
+            <div className="w-20 h-20 bg-primary/10 text-primary rounded-full flex items-center justify-center mb-6">
+              <Sprout size={40} />
             </div>
-          ) : (
-            <div className="space-y-3 pb-24">
-              {filteredEntries.map((entry) => (
-                <Link key={entry.localId} href={`/corn/${entry.localId}`}>
-                  <div className="bg-card border rounded-xl p-4 shadow-sm hover:border-primary transition-colors flex items-center justify-between cursor-pointer group">
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 mb-1">
-                        <h3 className="font-bold text-lg truncate">{entry.hybridName}</h3>
-                        {entry.syncStatus === "pending" ? (
-                          <span className="text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300">
-                            Pending
+            <h3 className="text-xl font-semibold mb-2">No corn entries yet</h3>
+            <p className="text-muted-foreground max-w-xs">
+              Tap the + button to add your first field observation.
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {filteredEntries.map((entry) => (
+              <Link key={entry.localId} href={`/corn/${entry.localId}`}>
+                <div className="bg-card border rounded-xl p-4 shadow-sm hover:border-primary transition-colors flex items-center justify-between cursor-pointer group">
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2 mb-1">
+                      <h3 className="font-bold text-lg truncate">{entry.hybridName}</h3>
+                      {entry.syncStatus === "pending" ? (
+                        <span className="text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300">
+                          Pending
+                        </span>
+                      ) : (
+                        <span className="text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300">
+                          Synced
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-3 text-sm text-muted-foreground mb-2">
+                      <span className="font-medium bg-muted px-2 py-0.5 rounded">RM {entry.rm}</span>
+                      <span className="truncate">{entry.location || "No location"}</span>
+                    </div>
+                    {entry.traits && (
+                      <div className="flex flex-wrap gap-1">
+                        {entry.traits.split(",").slice(0, 3).map((t) => (
+                          <span key={t} className="text-[11px] px-2 py-0.5 rounded-full border bg-card">
+                            {t}
                           </span>
-                        ) : (
-                          <span className="text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300">
-                            Synced
+                        ))}
+                        {entry.traits.split(",").length > 3 && (
+                          <span className="text-[11px] px-2 py-0.5 rounded-full text-muted-foreground">
+                            +{entry.traits.split(",").length - 3}
                           </span>
                         )}
                       </div>
-                      <div className="flex items-center gap-3 text-sm text-muted-foreground mb-2">
-                        <span className="font-medium bg-muted px-2 py-0.5 rounded">RM {entry.rm}</span>
-                        <span className="truncate">{entry.location || "No location"}</span>
-                      </div>
-                      {entry.traits && (
-                        <div className="flex flex-wrap gap-1">
-                          {entry.traits.split(",").slice(0, 3).map((t) => (
-                            <span key={t} className="text-[11px] px-2 py-0.5 rounded-full border bg-card">
-                              {t}
-                            </span>
-                          ))}
-                          {entry.traits.split(",").length > 3 && (
-                            <span className="text-[11px] px-2 py-0.5 rounded-full text-muted-foreground">
-                              +{entry.traits.split(",").length - 3}
-                            </span>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                    <ChevronRight
-                      className="text-muted-foreground opacity-50 group-hover:opacity-100 group-hover:text-primary transition-all group-hover:translate-x-1 flex-shrink-0"
-                      size={20}
-                    />
+                    )}
                   </div>
-                </Link>
-              ))}
-            </div>
-          )}
-        </div>
+                  <ChevronRight
+                    className="text-muted-foreground opacity-50 group-hover:opacity-100 group-hover:text-primary transition-all group-hover:translate-x-1 flex-shrink-0"
+                    size={20}
+                  />
+                </div>
+              </Link>
+            ))}
+          </div>
+        )}
       </div>
 
-    </div>{/* end two-column */}
-
-    {/* ── Bottom search bar — full width across sidebar + content ── */}
-    <div className="bg-card border-t px-4 py-3 sticky bottom-0 z-50">
-      <div className="flex items-center gap-3">
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={18} />
-          <Input
-            placeholder="Search hybrids or locations…"
-            className="pl-10 h-12 text-base rounded-xl bg-muted/50 border-transparent focus-visible:bg-card focus-visible:border-primary"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
+      {/* ── Bottom bar: search + add ── */}
+      <div className="bg-card border-t px-4 py-3 sticky bottom-0 z-50">
+        <div className="flex items-center gap-3">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={18} />
+            <Input
+              placeholder="Search hybrids or locations…"
+              className="pl-10 h-12 text-base rounded-xl bg-muted/50 border-transparent focus-visible:bg-card focus-visible:border-primary"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </div>
+          <Link href="/corn/new">
+            <Button
+              size="icon"
+              className="h-12 w-12 rounded-full shadow-md bg-primary hover:bg-primary/90 text-primary-foreground flex-shrink-0"
+            >
+              <Plus size={22} />
+            </Button>
+          </Link>
         </div>
-        <Link href="/corn/new">
-          <Button
-            size="icon"
-            className="h-12 w-12 rounded-full shadow-md bg-primary hover:bg-primary/90 text-primary-foreground flex-shrink-0"
-          >
-            <Plus size={22} />
-          </Button>
-        </Link>
       </div>
-    </div>
 
     </div>
   );
