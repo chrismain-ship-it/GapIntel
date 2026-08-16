@@ -1,7 +1,8 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 
+// ─── Corn ─────────────────────────────────────────────────────────────────────
 export type CornEntryLocal = {
-  localId: string; // uuid
+  localId: string;
   crop: string;
   hybridName: string;
   traits?: string | null;
@@ -33,21 +34,59 @@ export type CornEntryLocal = {
   photoPath?: string | null;
   notes?: string | null;
   location?: string | null;
-
   syncStatus: "pending" | "synced" | "error";
   serverId: number | null;
   createdAt: string;
   updatedAt: string;
 };
 
+// ─── Soybean ──────────────────────────────────────────────────────────────────
+export type SoybeanEntryLocal = {
+  localId: string;
+  crop: string;
+  supplier?: string | null;
+  varietyName: string;
+  maturity?: number | null;
+  traits?: string | null;
+  plantHeight?: string | null;
+  plantType?: string | null;
+  standability?: number | null;
+  stressTolerance?: number | null;
+  scnSource?: string | null;
+  prrGene?: string | null;
+  prrFieldTolerance?: number | null;
+  emergence?: number | null;
+  lowYieldEnv?: string | null;
+  highYieldEnv?: string | null;
+  ironDeficiencyChlorosis?: number | null;
+  brownStemRot?: number | null;
+  suddenDeathSyndrome?: number | null;
+  soybeanWhiteMold?: number | null;
+  frogeyeLeafSpot?: number | null;
+  southernStemCanker?: number | null;
+  rootKnotNematode?: number | null;
+  excluder?: string | null;
+  growthHabit?: string | null;
+  photoPath?: string | null;
+  notes?: string | null;
+  location?: string | null;
+  syncStatus: "pending" | "synced" | "error";
+  serverId: number | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+// ─── IDB Schema ───────────────────────────────────────────────────────────────
 interface GapIntelDB extends DBSchema {
   cornEntries: {
     key: string;
     value: CornEntryLocal;
-    indexes: {
-      'by-syncStatus': string;
-      'by-createdAt': string;
-    };
+    indexes: { 'by-syncStatus': string; 'by-createdAt': string };
+  };
+  soybeanEntries: {
+    key: string;
+    value: SoybeanEntryLocal;
+    indexes: { 'by-syncStatus': string; 'by-createdAt': string };
   };
 }
 
@@ -55,12 +94,21 @@ let dbPromise: Promise<IDBPDatabase<GapIntelDB>> | null = null;
 
 async function getDB() {
   if (!dbPromise) {
-    dbPromise = openDB<GapIntelDB>('GapIntelDB', 1, {
-      upgrade(db) {
-        if (!db.objectStoreNames.contains('cornEntries')) {
-          const store = db.createObjectStore('cornEntries', { keyPath: 'localId' });
-          store.createIndex('by-syncStatus', 'syncStatus');
-          store.createIndex('by-createdAt', 'createdAt');
+    dbPromise = openDB<GapIntelDB>('GapIntelDB', 2, {
+      upgrade(db, oldVersion) {
+        if (oldVersion < 1) {
+          if (!db.objectStoreNames.contains('cornEntries')) {
+            const store = db.createObjectStore('cornEntries', { keyPath: 'localId' });
+            store.createIndex('by-syncStatus', 'syncStatus');
+            store.createIndex('by-createdAt', 'createdAt');
+          }
+        }
+        if (oldVersion < 2) {
+          if (!db.objectStoreNames.contains('soybeanEntries')) {
+            const store = db.createObjectStore('soybeanEntries', { keyPath: 'localId' });
+            store.createIndex('by-syncStatus', 'syncStatus');
+            store.createIndex('by-createdAt', 'createdAt');
+          }
         }
       },
     });
@@ -68,19 +116,14 @@ async function getDB() {
   return dbPromise;
 }
 
+// ─── Corn CRUD ────────────────────────────────────────────────────────────────
 export async function getAllCornEntries(): Promise<CornEntryLocal[]> {
   const db = await getDB();
   const tx = db.transaction('cornEntries', 'readonly');
-  const store = tx.objectStore('cornEntries');
-  const index = store.index('by-createdAt');
-  
-  // Sort descending (newest first)
+  const index = tx.objectStore('cornEntries').index('by-createdAt');
   let cursor = await index.openCursor(null, 'prev');
   const entries: CornEntryLocal[] = [];
-  while (cursor) {
-    entries.push(cursor.value);
-    cursor = await cursor.continue();
-  }
+  while (cursor) { entries.push(cursor.value); cursor = await cursor.continue(); }
   return entries;
 }
 
@@ -103,18 +146,14 @@ export async function deleteCornEntry(localId: string): Promise<void> {
 export async function getPendingEntries(): Promise<CornEntryLocal[]> {
   const db = await getDB();
   const tx = db.transaction('cornEntries', 'readonly');
-  const store = tx.objectStore('cornEntries');
-  const index = store.index('by-syncStatus');
-  return index.getAll('pending');
+  return tx.objectStore('cornEntries').index('by-syncStatus').getAll('pending');
 }
 
 export async function markAsSynced(localId: string, serverId: number): Promise<void> {
   const db = await getDB();
   const entry = await db.get('cornEntries', localId);
   if (entry) {
-    entry.syncStatus = 'synced';
-    entry.serverId = serverId;
-    entry.updatedAt = new Date().toISOString();
+    entry.syncStatus = 'synced'; entry.serverId = serverId; entry.updatedAt = new Date().toISOString();
     await db.put('cornEntries', entry);
   }
 }
@@ -127,10 +166,60 @@ export async function clearLocalData(): Promise<void> {
 export async function importEntriesBulk(entries: CornEntryLocal[]): Promise<void> {
   const db = await getDB();
   const tx = db.transaction('cornEntries', 'readwrite');
-  const store = tx.objectStore('cornEntries');
-  
-  for (const entry of entries) {
-    await store.put(entry);
+  for (const entry of entries) await tx.objectStore('cornEntries').put(entry);
+  await tx.done;
+}
+
+// ─── Soybean CRUD ─────────────────────────────────────────────────────────────
+export async function getAllSoybeanEntries(): Promise<SoybeanEntryLocal[]> {
+  const db = await getDB();
+  const tx = db.transaction('soybeanEntries', 'readonly');
+  const index = tx.objectStore('soybeanEntries').index('by-createdAt');
+  let cursor = await index.openCursor(null, 'prev');
+  const entries: SoybeanEntryLocal[] = [];
+  while (cursor) { entries.push(cursor.value); cursor = await cursor.continue(); }
+  return entries;
+}
+
+export async function getSoybeanEntry(localId: string): Promise<SoybeanEntryLocal | undefined> {
+  const db = await getDB();
+  return db.get('soybeanEntries', localId);
+}
+
+export async function saveSoybeanEntry(entry: SoybeanEntryLocal): Promise<string> {
+  const db = await getDB();
+  await db.put('soybeanEntries', entry);
+  return entry.localId;
+}
+
+export async function deleteSoybeanEntry(localId: string): Promise<void> {
+  const db = await getDB();
+  await db.delete('soybeanEntries', localId);
+}
+
+export async function getPendingSoybeanEntries(): Promise<SoybeanEntryLocal[]> {
+  const db = await getDB();
+  const tx = db.transaction('soybeanEntries', 'readonly');
+  return tx.objectStore('soybeanEntries').index('by-syncStatus').getAll('pending');
+}
+
+export async function markSoybeanAsSynced(localId: string, serverId: number): Promise<void> {
+  const db = await getDB();
+  const entry = await db.get('soybeanEntries', localId);
+  if (entry) {
+    entry.syncStatus = 'synced'; entry.serverId = serverId; entry.updatedAt = new Date().toISOString();
+    await db.put('soybeanEntries', entry);
   }
+}
+
+export async function clearSoybeanLocalData(): Promise<void> {
+  const db = await getDB();
+  await db.clear('soybeanEntries');
+}
+
+export async function importSoybeanEntriesBulk(entries: SoybeanEntryLocal[]): Promise<void> {
+  const db = await getDB();
+  const tx = db.transaction('soybeanEntries', 'readwrite');
+  for (const entry of entries) await tx.objectStore('soybeanEntries').put(entry);
   await tx.done;
 }

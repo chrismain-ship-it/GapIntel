@@ -28,9 +28,16 @@ import type {
   ImportInput,
   ImportResult,
   ListCornEntriesParams,
+  ListSoybeanEntriesParams,
   PinInput,
   PinResult,
   RequestUploadUrlInput,
+  SoybeanEntry,
+  SoybeanEntryInput,
+  SoybeanEntryUpdate,
+  SoybeanExportData,
+  SoybeanImportInput,
+  SoybeanSyncInput,
   SyncInput,
   SyncResult,
   UploadUrlResult
@@ -803,6 +810,600 @@ export const useDeleteCornEntry = <TError = ErrorType<void>,
         TContext
       > => {
       return useMutation(getDeleteCornEntryMutationOptions(options));
+    }
+
+export const getListSoybeanEntriesUrl = (params?: ListSoybeanEntriesParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/soybean-entries?${stringifiedParams}` : `/api/soybean-entries`
+}
+
+/**
+ * @summary List all soybean entries
+ */
+export const listSoybeanEntries = async (params?: ListSoybeanEntriesParams, options?: Parameters<typeof customFetch>[1]): Promise<SoybeanEntry[]> => {
+
+  return customFetch<SoybeanEntry[]>(getListSoybeanEntriesUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListSoybeanEntriesQueryKey = (params?: ListSoybeanEntriesParams,) => {
+    return [
+    `/api/soybean-entries`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListSoybeanEntriesQueryOptions = <TData = Awaited<ReturnType<typeof listSoybeanEntries>>, TError = ErrorType<unknown>>(params?: ListSoybeanEntriesParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listSoybeanEntries>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListSoybeanEntriesQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listSoybeanEntries>>> = ({ signal }) => listSoybeanEntries(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listSoybeanEntries>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListSoybeanEntriesQueryResult = NonNullable<Awaited<ReturnType<typeof listSoybeanEntries>>>
+export type ListSoybeanEntriesQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary List all soybean entries
+ */
+
+export function useListSoybeanEntries<TData = Awaited<ReturnType<typeof listSoybeanEntries>>, TError = ErrorType<unknown>>(
+ params?: ListSoybeanEntriesParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listSoybeanEntries>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListSoybeanEntriesQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateSoybeanEntryUrl = () => {
+
+
+
+
+  return `/api/soybean-entries`
+}
+
+/**
+ * @summary Create a soybean entry
+ */
+export const createSoybeanEntry = async (soybeanEntryInput: SoybeanEntryInput, options?: Parameters<typeof customFetch>[1]): Promise<SoybeanEntry> => {
+
+  return customFetch<SoybeanEntry>(getCreateSoybeanEntryUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(soybeanEntryInput)
+  }
+);}
+
+
+
+
+
+export const getCreateSoybeanEntryMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createSoybeanEntry>>, TError,{data: BodyType<SoybeanEntryInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createSoybeanEntry>>, TError,{data: BodyType<SoybeanEntryInput>}, TContext> => {
+
+const mutationKey = ['createSoybeanEntry'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createSoybeanEntry>>, {data: BodyType<SoybeanEntryInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createSoybeanEntry(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateSoybeanEntryMutationResult = NonNullable<Awaited<ReturnType<typeof createSoybeanEntry>>>
+    export type CreateSoybeanEntryMutationBody = BodyType<SoybeanEntryInput>
+    export type CreateSoybeanEntryMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Create a soybean entry
+ */
+export const useCreateSoybeanEntry = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createSoybeanEntry>>, TError,{data: BodyType<SoybeanEntryInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createSoybeanEntry>>,
+        TError,
+        {data: BodyType<SoybeanEntryInput>},
+        TContext
+      > => {
+      return useMutation(getCreateSoybeanEntryMutationOptions(options));
+    }
+
+export const getSyncSoybeanEntriesUrl = () => {
+
+
+
+
+  return `/api/soybean-entries/sync`
+}
+
+/**
+ * @summary Bulk sync soybean entries from local device
+ */
+export const syncSoybeanEntries = async (soybeanSyncInput: SoybeanSyncInput, options?: Parameters<typeof customFetch>[1]): Promise<SyncResult> => {
+
+  return customFetch<SyncResult>(getSyncSoybeanEntriesUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(soybeanSyncInput)
+  }
+);}
+
+
+
+
+
+export const getSyncSoybeanEntriesMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof syncSoybeanEntries>>, TError,{data: BodyType<SoybeanSyncInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof syncSoybeanEntries>>, TError,{data: BodyType<SoybeanSyncInput>}, TContext> => {
+
+const mutationKey = ['syncSoybeanEntries'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof syncSoybeanEntries>>, {data: BodyType<SoybeanSyncInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  syncSoybeanEntries(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SyncSoybeanEntriesMutationResult = NonNullable<Awaited<ReturnType<typeof syncSoybeanEntries>>>
+    export type SyncSoybeanEntriesMutationBody = BodyType<SoybeanSyncInput>
+    export type SyncSoybeanEntriesMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Bulk sync soybean entries from local device
+ */
+export const useSyncSoybeanEntries = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof syncSoybeanEntries>>, TError,{data: BodyType<SoybeanSyncInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof syncSoybeanEntries>>,
+        TError,
+        {data: BodyType<SoybeanSyncInput>},
+        TContext
+      > => {
+      return useMutation(getSyncSoybeanEntriesMutationOptions(options));
+    }
+
+export const getExportSoybeanEntriesUrl = () => {
+
+
+
+
+  return `/api/soybean-entries/export`
+}
+
+/**
+ * @summary Export all soybean entries as JSON
+ */
+export const exportSoybeanEntries = async ( options?: Parameters<typeof customFetch>[1]): Promise<SoybeanExportData> => {
+
+  return customFetch<SoybeanExportData>(getExportSoybeanEntriesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getExportSoybeanEntriesQueryKey = () => {
+    return [
+    `/api/soybean-entries/export`
+    ] as const;
+    }
+
+
+export const getExportSoybeanEntriesQueryOptions = <TData = Awaited<ReturnType<typeof exportSoybeanEntries>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof exportSoybeanEntries>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getExportSoybeanEntriesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof exportSoybeanEntries>>> = ({ signal }) => exportSoybeanEntries({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof exportSoybeanEntries>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ExportSoybeanEntriesQueryResult = NonNullable<Awaited<ReturnType<typeof exportSoybeanEntries>>>
+export type ExportSoybeanEntriesQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Export all soybean entries as JSON
+ */
+
+export function useExportSoybeanEntries<TData = Awaited<ReturnType<typeof exportSoybeanEntries>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof exportSoybeanEntries>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getExportSoybeanEntriesQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getImportSoybeanEntriesUrl = () => {
+
+
+
+
+  return `/api/soybean-entries/import`
+}
+
+/**
+ * @summary Import soybean entries from JSON
+ */
+export const importSoybeanEntries = async (soybeanImportInput: SoybeanImportInput, options?: Parameters<typeof customFetch>[1]): Promise<ImportResult> => {
+
+  return customFetch<ImportResult>(getImportSoybeanEntriesUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(soybeanImportInput)
+  }
+);}
+
+
+
+
+
+export const getImportSoybeanEntriesMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof importSoybeanEntries>>, TError,{data: BodyType<SoybeanImportInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof importSoybeanEntries>>, TError,{data: BodyType<SoybeanImportInput>}, TContext> => {
+
+const mutationKey = ['importSoybeanEntries'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof importSoybeanEntries>>, {data: BodyType<SoybeanImportInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  importSoybeanEntries(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ImportSoybeanEntriesMutationResult = NonNullable<Awaited<ReturnType<typeof importSoybeanEntries>>>
+    export type ImportSoybeanEntriesMutationBody = BodyType<SoybeanImportInput>
+    export type ImportSoybeanEntriesMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Import soybean entries from JSON
+ */
+export const useImportSoybeanEntries = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof importSoybeanEntries>>, TError,{data: BodyType<SoybeanImportInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof importSoybeanEntries>>,
+        TError,
+        {data: BodyType<SoybeanImportInput>},
+        TContext
+      > => {
+      return useMutation(getImportSoybeanEntriesMutationOptions(options));
+    }
+
+export const getGetSoybeanEntryUrl = (id: number,) => {
+
+
+
+
+  return `/api/soybean-entries/${id}`
+}
+
+/**
+ * @summary Get a soybean entry by ID
+ */
+export const getSoybeanEntry = async (id: number, options?: Parameters<typeof customFetch>[1]): Promise<SoybeanEntry> => {
+
+  return customFetch<SoybeanEntry>(getGetSoybeanEntryUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetSoybeanEntryQueryKey = (id: number,) => {
+    return [
+    `/api/soybean-entries/${id}`
+    ] as const;
+    }
+
+
+export const getGetSoybeanEntryQueryOptions = <TData = Awaited<ReturnType<typeof getSoybeanEntry>>, TError = ErrorType<void>>(id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getSoybeanEntry>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetSoybeanEntryQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getSoybeanEntry>>> = ({ signal }) => getSoybeanEntry(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getSoybeanEntry>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetSoybeanEntryQueryResult = NonNullable<Awaited<ReturnType<typeof getSoybeanEntry>>>
+export type GetSoybeanEntryQueryError = ErrorType<void>
+
+
+/**
+ * @summary Get a soybean entry by ID
+ */
+
+export function useGetSoybeanEntry<TData = Awaited<ReturnType<typeof getSoybeanEntry>>, TError = ErrorType<void>>(
+ id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getSoybeanEntry>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetSoybeanEntryQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUpdateSoybeanEntryUrl = (id: number,) => {
+
+
+
+
+  return `/api/soybean-entries/${id}`
+}
+
+/**
+ * @summary Update a soybean entry
+ */
+export const updateSoybeanEntry = async (id: number,
+    soybeanEntryUpdate: SoybeanEntryUpdate, options?: Parameters<typeof customFetch>[1]): Promise<SoybeanEntry> => {
+
+  return customFetch<SoybeanEntry>(getUpdateSoybeanEntryUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(soybeanEntryUpdate)
+  }
+);}
+
+
+
+
+
+export const getUpdateSoybeanEntryMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateSoybeanEntry>>, TError,{id: number;data: BodyType<SoybeanEntryUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateSoybeanEntry>>, TError,{id: number;data: BodyType<SoybeanEntryUpdate>}, TContext> => {
+
+const mutationKey = ['updateSoybeanEntry'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateSoybeanEntry>>, {id: number;data: BodyType<SoybeanEntryUpdate>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateSoybeanEntry(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateSoybeanEntryMutationResult = NonNullable<Awaited<ReturnType<typeof updateSoybeanEntry>>>
+    export type UpdateSoybeanEntryMutationBody = BodyType<SoybeanEntryUpdate>
+    export type UpdateSoybeanEntryMutationError = ErrorType<void>
+
+    /**
+ * @summary Update a soybean entry
+ */
+export const useUpdateSoybeanEntry = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateSoybeanEntry>>, TError,{id: number;data: BodyType<SoybeanEntryUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateSoybeanEntry>>,
+        TError,
+        {id: number;data: BodyType<SoybeanEntryUpdate>},
+        TContext
+      > => {
+      return useMutation(getUpdateSoybeanEntryMutationOptions(options));
+    }
+
+export const getDeleteSoybeanEntryUrl = (id: number,) => {
+
+
+
+
+  return `/api/soybean-entries/${id}`
+}
+
+/**
+ * @summary Delete a soybean entry
+ */
+export const deleteSoybeanEntry = async (id: number, options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+
+  return customFetch<void>(getDeleteSoybeanEntryUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteSoybeanEntryMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteSoybeanEntry>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteSoybeanEntry>>, TError,{id: number}, TContext> => {
+
+const mutationKey = ['deleteSoybeanEntry'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteSoybeanEntry>>, {id: number}> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteSoybeanEntry(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteSoybeanEntryMutationResult = NonNullable<Awaited<ReturnType<typeof deleteSoybeanEntry>>>
+
+    export type DeleteSoybeanEntryMutationError = ErrorType<void>
+
+    /**
+ * @summary Delete a soybean entry
+ */
+export const useDeleteSoybeanEntry = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteSoybeanEntry>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof deleteSoybeanEntry>>,
+        TError,
+        {id: number},
+        TContext
+      > => {
+      return useMutation(getDeleteSoybeanEntryMutationOptions(options));
     }
 
 export const getRequestUploadUrlUrl = () => {

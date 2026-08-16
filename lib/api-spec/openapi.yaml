@@ -14,6 +14,8 @@ tags:
     description: Authentication
   - name: corn
     description: Corn variety entries
+  - name: soybean
+    description: Soybean variety entries
   - name: storage
     description: File storage
 paths:
@@ -192,6 +194,155 @@ paths:
       operationId: deleteCornEntry
       tags: [corn]
       summary: Delete a corn entry
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: number
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+
+  /soybean-entries:
+    get:
+      operationId: listSoybeanEntries
+      tags: [soybean]
+      summary: List all soybean entries
+      parameters:
+        - name: search
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of soybean entries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SoybeanEntry"
+    post:
+      operationId: createSoybeanEntry
+      tags: [soybean]
+      summary: Create a soybean entry
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SoybeanEntryInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SoybeanEntry"
+
+  /soybean-entries/sync:
+    post:
+      operationId: syncSoybeanEntries
+      tags: [soybean]
+      summary: Bulk sync soybean entries from local device
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SoybeanSyncInput"
+      responses:
+        "200":
+          description: Sync result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SyncResult"
+
+  /soybean-entries/export:
+    get:
+      operationId: exportSoybeanEntries
+      tags: [soybean]
+      summary: Export all soybean entries as JSON
+      responses:
+        "200":
+          description: Export data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SoybeanExportData"
+
+  /soybean-entries/import:
+    post:
+      operationId: importSoybeanEntries
+      tags: [soybean]
+      summary: Import soybean entries from JSON
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SoybeanImportInput"
+      responses:
+        "200":
+          description: Import result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImportResult"
+
+  /soybean-entries/{id}:
+    get:
+      operationId: getSoybeanEntry
+      tags: [soybean]
+      summary: Get a soybean entry by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: number
+      responses:
+        "200":
+          description: Soybean entry
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SoybeanEntry"
+        "404":
+          description: Not found
+    patch:
+      operationId: updateSoybeanEntry
+      tags: [soybean]
+      summary: Update a soybean entry
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SoybeanEntryUpdate"
+      responses:
+        "200":
+          description: Updated soybean entry
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SoybeanEntry"
+        "404":
+          description: Not found
+    delete:
+      operationId: deleteSoybeanEntry
+      tags: [soybean]
+      summary: Delete a soybean entry
       parameters:
         - name: id
           in: path
@@ -525,6 +676,225 @@ components:
       properties:
         imported:
           type: number
+
+    SoybeanEntry:
+      type: object
+      required: [id, varietyName, crop, createdAt, updatedAt]
+      properties:
+        id:
+          type: number
+        localId:
+          type: ["string", "null"]
+        crop:
+          type: string
+        supplier:
+          type: ["string", "null"]
+        varietyName:
+          type: string
+        maturity:
+          type: ["number", "null"]
+        traits:
+          type: ["string", "null"]
+        plantHeight:
+          type: ["string", "null"]
+        plantType:
+          type: ["string", "null"]
+        standability:
+          type: ["integer", "null"]
+        stressTolerance:
+          type: ["integer", "null"]
+        scnSource:
+          type: ["string", "null"]
+        prrGene:
+          type: ["string", "null"]
+        prrFieldTolerance:
+          type: ["integer", "null"]
+        emergence:
+          type: ["integer", "null"]
+        lowYieldEnv:
+          type: ["string", "null"]
+        highYieldEnv:
+          type: ["string", "null"]
+        ironDeficiencyChlorosis:
+          type: ["integer", "null"]
+        brownStemRot:
+          type: ["integer", "null"]
+        suddenDeathSyndrome:
+          type: ["integer", "null"]
+        soybeanWhiteMold:
+          type: ["integer", "null"]
+        frogeyeLeafSpot:
+          type: ["integer", "null"]
+        southernStemCanker:
+          type: ["integer", "null"]
+        rootKnotNematode:
+          type: ["integer", "null"]
+        excluder:
+          type: ["string", "null"]
+        growthHabit:
+          type: ["string", "null"]
+        photoPath:
+          type: ["string", "null"]
+        notes:
+          type: ["string", "null"]
+        location:
+          type: ["string", "null"]
+        syncStatus:
+          type: string
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+
+    SoybeanEntryInput:
+      type: object
+      required: [varietyName, crop]
+      properties:
+        localId:
+          type: string
+        crop:
+          type: string
+        supplier:
+          type: string
+        varietyName:
+          type: string
+        maturity:
+          type: number
+        traits:
+          type: string
+        plantHeight:
+          type: string
+        plantType:
+          type: string
+        standability:
+          type: number
+        stressTolerance:
+          type: number
+        scnSource:
+          type: string
+        prrGene:
+          type: string
+        prrFieldTolerance:
+          type: number
+        emergence:
+          type: number
+        lowYieldEnv:
+          type: string
+        highYieldEnv:
+          type: string
+        ironDeficiencyChlorosis:
+          type: number
+        brownStemRot:
+          type: number
+        suddenDeathSyndrome:
+          type: number
+        soybeanWhiteMold:
+          type: number
+        frogeyeLeafSpot:
+          type: number
+        southernStemCanker:
+          type: number
+        rootKnotNematode:
+          type: number
+        excluder:
+          type: string
+        growthHabit:
+          type: string
+        photoPath:
+          type: string
+        notes:
+          type: string
+        location:
+          type: string
+
+    SoybeanEntryUpdate:
+      type: object
+      properties:
+        varietyName:
+          type: string
+        supplier:
+          type: string
+        maturity:
+          type: number
+        traits:
+          type: string
+        plantHeight:
+          type: string
+        plantType:
+          type: string
+        standability:
+          type: number
+        stressTolerance:
+          type: number
+        scnSource:
+          type: string
+        prrGene:
+          type: string
+        prrFieldTolerance:
+          type: number
+        emergence:
+          type: number
+        lowYieldEnv:
+          type: string
+        highYieldEnv:
+          type: string
+        ironDeficiencyChlorosis:
+          type: number
+        brownStemRot:
+          type: number
+        suddenDeathSyndrome:
+          type: number
+        soybeanWhiteMold:
+          type: number
+        frogeyeLeafSpot:
+          type: number
+        southernStemCanker:
+          type: number
+        rootKnotNematode:
+          type: number
+        excluder:
+          type: string
+        growthHabit:
+          type: string
+        photoPath:
+          type: string
+        notes:
+          type: string
+        location:
+          type: string
+        syncStatus:
+          type: string
+
+    SoybeanSyncInput:
+      type: object
+      required: [entries]
+      properties:
+        entries:
+          type: array
+          items:
+            $ref: "#/components/schemas/SoybeanEntryInput"
+
+    SoybeanExportData:
+      type: object
+      required: [entries, exportedAt]
+      properties:
+        entries:
+          type: array
+          items:
+            $ref: "#/components/schemas/SoybeanEntry"
+        exportedAt:
+          type: string
+
+    SoybeanImportInput:
+      type: object
+      required: [entries]
+      properties:
+        entries:
+          type: array
+          items:
+            $ref: "#/components/schemas/SoybeanEntryInput"
+        clearExisting:
+          type: boolean
 
     RequestUploadUrlInput:
       type: object

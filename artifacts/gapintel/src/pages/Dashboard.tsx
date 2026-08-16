@@ -1,34 +1,34 @@
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import { Plus, RefreshCcw, Search, ChevronRight, Sprout } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useLocalEntries, useLocalPendingEntries, useMarkSynced } from "@/hooks/use-local-entries";
+import { useLocalSoybeanEntries } from "@/hooks/use-local-soybean-entries";
 import { useSyncCornEntries } from "@workspace/api-client-react";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
-import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 
 export function Dashboard() {
+  const [, setLocation] = useLocation();
   const { data: entries = [], isLoading } = useLocalEntries();
   const { data: pendingEntries = [] } = useLocalPendingEntries();
+  const { data: soybeanEntries = [] } = useLocalSoybeanEntries();
   const syncMutation = useSyncCornEntries();
   const markSynced = useMarkSynced();
   const { toast } = useToast();
-  
+
   const [search, setSearch] = useState("");
   const [activeTab, setActiveTab] = useState("corn");
 
-  const filteredEntries = entries.filter(e => 
-    e.hybridName.toLowerCase().includes(search.toLowerCase()) || 
+  const filteredEntries = entries.filter(e =>
+    e.hybridName.toLowerCase().includes(search.toLowerCase()) ||
     (e.location && e.location.toLowerCase().includes(search.toLowerCase()))
   );
 
   const handleSync = async () => {
     if (pendingEntries.length === 0) return;
-    
     try {
-      // Create sync payload based on API input type
       const entriesToSync = pendingEntries.map(e => ({
         localId: e.localId,
         crop: e.crop,
@@ -65,37 +65,53 @@ export function Dashboard() {
       }));
 
       const res = await syncMutation.mutateAsync({ data: { entries: entriesToSync } });
-      
+
       if (res.ids && res.ids.length > 0) {
-        // Mark each as synced with server ID
         for (let i = 0; i < pendingEntries.length; i++) {
           if (res.ids[i]) {
             await markSynced.mutateAsync({ localId: pendingEntries[i].localId, serverId: res.ids[i] });
           }
         }
       }
-      
-      toast({
-        title: "Sync Complete",
-        description: `Successfully synced ${res.synced} entries.`
-      });
+
+      toast({ title: "Sync Complete", description: `Successfully synced ${res.synced} entries.` });
     } catch (err) {
       console.error(err);
-      toast({
-        title: "Sync Failed",
-        description: "Could not reach server. Data is safe locally.",
-        variant: "destructive"
-      });
+      toast({ title: "Sync Failed", description: "Could not reach server. Data is safe locally.", variant: "destructive" });
     }
   };
 
+  const cropCards = [
+    {
+      id: "corn",
+      label: "Corn",
+      count: entries.filter(e => e.crop === "corn").length,
+      disabled: false,
+      onClick: () => setActiveTab("corn"),
+    },
+    {
+      id: "soybeans",
+      label: "Soybeans",
+      count: soybeanEntries.length,
+      disabled: false,
+      onClick: () => setLocation("/soybeans"),
+    },
+    {
+      id: "cotton",
+      label: "Cotton",
+      count: 0,
+      disabled: true,
+      comingSoon: true,
+    },
+  ];
+
   return (
-    <div className="flex flex-col min-h-[calc(100vh-56px)] bg-muted/30">
+    <div className="flex flex-col min-h-[calc(100vh-64px)] bg-muted/30">
       <div className="bg-card border-b p-4 sticky top-16 z-40">
         <div className="flex items-center justify-end mb-4">
-          <Button 
-            variant="outline" 
-            size="sm" 
+          <Button
+            variant="outline"
+            size="sm"
             onClick={handleSync}
             disabled={pendingEntries.length === 0 || syncMutation.isPending}
             className="gap-2"
@@ -109,11 +125,11 @@ export function Dashboard() {
             )}
           </Button>
         </div>
-        
+
         <div className="relative mb-4">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={18} />
-          <Input 
-            placeholder="Search hybrids or locations..." 
+          <Input
+            placeholder="Search hybrids or locations..."
             className="pl-10 h-12 text-base rounded-xl bg-muted/50 border-transparent focus-visible:bg-card focus-visible:border-primary"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -121,50 +137,50 @@ export function Dashboard() {
         </div>
 
         <div className="grid grid-cols-3 gap-3">
-          <button
-            data-testid="tab-corn"
-            onClick={() => setActiveTab("corn")}
-            className={cn(
-              "rounded-xl border p-3 text-left transition-all",
-              activeTab === "corn"
-                ? "bg-primary text-primary-foreground border-primary shadow-md"
-                : "bg-muted/50 text-foreground border-transparent hover:border-primary/30"
-            )}
-          >
-            <div className={cn("text-2xl font-bold leading-none mb-1", activeTab === "corn" ? "text-primary-foreground" : "text-primary")}>
-              {entries.filter(e => e.crop === "corn").length}
-            </div>
-            <div className={cn("text-xs font-semibold uppercase tracking-wide", activeTab === "corn" ? "text-primary-foreground/80" : "text-muted-foreground")}>
-              Corn
-            </div>
-          </button>
-
-          <button
-            data-testid="tab-soybeans"
-            disabled
-            className="rounded-xl border border-transparent bg-muted/30 p-3 text-left cursor-not-allowed opacity-60"
-          >
-            <div className="text-2xl font-bold leading-none mb-1 text-muted-foreground">0</div>
-            <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Soybeans</div>
-            <div className="text-[10px] text-muted-foreground/60 mt-0.5">Coming Soon</div>
-          </button>
-
-          <button
-            data-testid="tab-cotton"
-            disabled
-            className="rounded-xl border border-transparent bg-muted/30 p-3 text-left cursor-not-allowed opacity-60"
-          >
-            <div className="text-2xl font-bold leading-none mb-1 text-muted-foreground">0</div>
-            <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Cotton</div>
-            <div className="text-[10px] text-muted-foreground/60 mt-0.5">Coming Soon</div>
-          </button>
+          {cropCards.map((card) => (
+            <button
+              key={card.id}
+              data-testid={`tab-${card.id}`}
+              onClick={card.disabled ? undefined : card.onClick}
+              disabled={card.disabled}
+              className={cn(
+                "rounded-xl border p-3 text-left transition-all",
+                !card.disabled && activeTab === card.id && card.id === "corn"
+                  ? "bg-primary text-primary-foreground border-primary shadow-md"
+                  : card.disabled
+                  ? "bg-muted/30 border-transparent opacity-60 cursor-not-allowed"
+                  : "bg-muted/50 text-foreground border-transparent hover:border-primary/30 cursor-pointer"
+              )}
+            >
+              <div className={cn(
+                "text-2xl font-bold leading-none mb-1",
+                !card.disabled && activeTab === card.id && card.id === "corn"
+                  ? "text-primary-foreground"
+                  : card.disabled ? "text-muted-foreground" : "text-primary"
+              )}>
+                {card.count}
+              </div>
+              <div className={cn(
+                "text-xs font-semibold uppercase tracking-wide",
+                !card.disabled && activeTab === card.id && card.id === "corn"
+                  ? "text-primary-foreground/80"
+                  : "text-muted-foreground"
+              )}>
+                {card.label}
+              </div>
+              {card.comingSoon && (
+                <div className="text-[10px] text-muted-foreground/60 mt-0.5">Coming Soon</div>
+              )}
+            </button>
+          ))}
         </div>
       </div>
 
+      {/* Corn entry list (only shown when corn tab active) */}
       <div className="flex-1 p-4">
         {isLoading ? (
           <div className="space-y-3">
-            {[1,2,3].map(i => (
+            {[1, 2, 3].map(i => (
               <div key={i} className="h-24 bg-card rounded-xl border animate-pulse" />
             ))}
           </div>
@@ -173,7 +189,7 @@ export function Dashboard() {
             <div className="w-20 h-20 bg-primary/10 text-primary rounded-full flex items-center justify-center mb-6">
               <Sprout size={40} />
             </div>
-            <h3 className="text-xl font-semibold mb-2">No entries yet</h3>
+            <h3 className="text-xl font-semibold mb-2">No corn entries yet</h3>
             <p className="text-muted-foreground mb-8 max-w-xs">
               Tap the button below to add your first field observation.
             </p>
@@ -199,9 +215,7 @@ export function Dashboard() {
                     {entry.traits && (
                       <div className="flex flex-wrap gap-1">
                         {entry.traits.split(',').slice(0, 3).map(t => (
-                          <span key={t} className="text-[11px] px-2 py-0.5 rounded-full border bg-card">
-                            {t}
-                          </span>
+                          <span key={t} className="text-[11px] px-2 py-0.5 rounded-full border bg-card">{t}</span>
                         ))}
                         {entry.traits.split(',').length > 3 && (
                           <span className="text-[11px] px-2 py-0.5 rounded-full text-muted-foreground">

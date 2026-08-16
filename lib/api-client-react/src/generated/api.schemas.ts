@@ -179,6 +179,142 @@ export interface ImportResult {
   imported: number;
 }
 
+export interface SoybeanEntry {
+  id: number;
+  /** @nullable */
+  localId?: string | null;
+  crop: string;
+  /** @nullable */
+  supplier?: string | null;
+  varietyName: string;
+  /** @nullable */
+  maturity?: number | null;
+  /** @nullable */
+  traits?: string | null;
+  /** @nullable */
+  plantHeight?: string | null;
+  /** @nullable */
+  plantType?: string | null;
+  /** @nullable */
+  standability?: number | null;
+  /** @nullable */
+  stressTolerance?: number | null;
+  /** @nullable */
+  scnSource?: string | null;
+  /** @nullable */
+  prrGene?: string | null;
+  /** @nullable */
+  prrFieldTolerance?: number | null;
+  /** @nullable */
+  emergence?: number | null;
+  /** @nullable */
+  lowYieldEnv?: string | null;
+  /** @nullable */
+  highYieldEnv?: string | null;
+  /** @nullable */
+  ironDeficiencyChlorosis?: number | null;
+  /** @nullable */
+  brownStemRot?: number | null;
+  /** @nullable */
+  suddenDeathSyndrome?: number | null;
+  /** @nullable */
+  soybeanWhiteMold?: number | null;
+  /** @nullable */
+  frogeyeLeafSpot?: number | null;
+  /** @nullable */
+  southernStemCanker?: number | null;
+  /** @nullable */
+  rootKnotNematode?: number | null;
+  /** @nullable */
+  excluder?: string | null;
+  /** @nullable */
+  growthHabit?: string | null;
+  /** @nullable */
+  photoPath?: string | null;
+  /** @nullable */
+  notes?: string | null;
+  /** @nullable */
+  location?: string | null;
+  syncStatus?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SoybeanEntryInput {
+  localId?: string;
+  crop: string;
+  supplier?: string;
+  varietyName: string;
+  maturity?: number;
+  traits?: string;
+  plantHeight?: string;
+  plantType?: string;
+  standability?: number;
+  stressTolerance?: number;
+  scnSource?: string;
+  prrGene?: string;
+  prrFieldTolerance?: number;
+  emergence?: number;
+  lowYieldEnv?: string;
+  highYieldEnv?: string;
+  ironDeficiencyChlorosis?: number;
+  brownStemRot?: number;
+  suddenDeathSyndrome?: number;
+  soybeanWhiteMold?: number;
+  frogeyeLeafSpot?: number;
+  southernStemCanker?: number;
+  rootKnotNematode?: number;
+  excluder?: string;
+  growthHabit?: string;
+  photoPath?: string;
+  notes?: string;
+  location?: string;
+}
+
+export interface SoybeanEntryUpdate {
+  varietyName?: string;
+  supplier?: string;
+  maturity?: number;
+  traits?: string;
+  plantHeight?: string;
+  plantType?: string;
+  standability?: number;
+  stressTolerance?: number;
+  scnSource?: string;
+  prrGene?: string;
+  prrFieldTolerance?: number;
+  emergence?: number;
+  lowYieldEnv?: string;
+  highYieldEnv?: string;
+  ironDeficiencyChlorosis?: number;
+  brownStemRot?: number;
+  suddenDeathSyndrome?: number;
+  soybeanWhiteMold?: number;
+  frogeyeLeafSpot?: number;
+  southernStemCanker?: number;
+  rootKnotNematode?: number;
+  excluder?: string;
+  growthHabit?: string;
+  photoPath?: string;
+  notes?: string;
+  location?: string;
+  syncStatus?: string;
+}
+
+export interface SoybeanSyncInput {
+  entries: SoybeanEntryInput[];
+}
+
+export interface SoybeanExportData {
+  entries: SoybeanEntry[];
+  exportedAt: string;
+}
+
+export interface SoybeanImportInput {
+  entries: SoybeanEntryInput[];
+  clearExisting?: boolean;
+}
+
 export interface RequestUploadUrlInput {
   name: string;
   size: number;
@@ -193,5 +329,9 @@ export interface UploadUrlResult {
 export type ListCornEntriesParams = {
 search?: string;
 crop?: string;
+};
+
+export type ListSoybeanEntriesParams = {
+search?: string;
 };
 

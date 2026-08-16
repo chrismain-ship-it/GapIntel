@@ -433,6 +433,373 @@ export const DeleteCornEntryResponse = zod.void()
 
 
 /**
+ * @summary List all soybean entries
+ */
+export const ListSoybeanEntriesQueryParams = zod.object({
+  "search": zod.coerce.string().optional()
+})
+
+export const ListSoybeanEntriesResponseItem = zod.object({
+  "id": zod.number(),
+  "localId": zod.string().nullish(),
+  "crop": zod.string(),
+  "supplier": zod.string().nullish(),
+  "varietyName": zod.string(),
+  "maturity": zod.number().nullish(),
+  "traits": zod.string().nullish(),
+  "plantHeight": zod.string().nullish(),
+  "plantType": zod.string().nullish(),
+  "standability": zod.number().nullish(),
+  "stressTolerance": zod.number().nullish(),
+  "scnSource": zod.string().nullish(),
+  "prrGene": zod.string().nullish(),
+  "prrFieldTolerance": zod.number().nullish(),
+  "emergence": zod.number().nullish(),
+  "lowYieldEnv": zod.string().nullish(),
+  "highYieldEnv": zod.string().nullish(),
+  "ironDeficiencyChlorosis": zod.number().nullish(),
+  "brownStemRot": zod.number().nullish(),
+  "suddenDeathSyndrome": zod.number().nullish(),
+  "soybeanWhiteMold": zod.number().nullish(),
+  "frogeyeLeafSpot": zod.number().nullish(),
+  "southernStemCanker": zod.number().nullish(),
+  "rootKnotNematode": zod.number().nullish(),
+  "excluder": zod.string().nullish(),
+  "growthHabit": zod.string().nullish(),
+  "photoPath": zod.string().nullish(),
+  "notes": zod.string().nullish(),
+  "location": zod.string().nullish(),
+  "syncStatus": zod.string().optional(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})
+export const ListSoybeanEntriesResponse = zod.array(ListSoybeanEntriesResponseItem)
+
+
+/**
+ * @summary Create a soybean entry
+ */
+export const CreateSoybeanEntryBody = zod.object({
+  "localId": zod.string().optional(),
+  "crop": zod.string(),
+  "supplier": zod.string().optional(),
+  "varietyName": zod.string(),
+  "maturity": zod.number().optional(),
+  "traits": zod.string().optional(),
+  "plantHeight": zod.string().optional(),
+  "plantType": zod.string().optional(),
+  "standability": zod.number().optional(),
+  "stressTolerance": zod.number().optional(),
+  "scnSource": zod.string().optional(),
+  "prrGene": zod.string().optional(),
+  "prrFieldTolerance": zod.number().optional(),
+  "emergence": zod.number().optional(),
+  "lowYieldEnv": zod.string().optional(),
+  "highYieldEnv": zod.string().optional(),
+  "ironDeficiencyChlorosis": zod.number().optional(),
+  "brownStemRot": zod.number().optional(),
+  "suddenDeathSyndrome": zod.number().optional(),
+  "soybeanWhiteMold": zod.number().optional(),
+  "frogeyeLeafSpot": zod.number().optional(),
+  "southernStemCanker": zod.number().optional(),
+  "rootKnotNematode": zod.number().optional(),
+  "excluder": zod.string().optional(),
+  "growthHabit": zod.string().optional(),
+  "photoPath": zod.string().optional(),
+  "notes": zod.string().optional(),
+  "location": zod.string().optional()
+})
+
+export const CreateSoybeanEntryResponse = zod.object({
+  "id": zod.number(),
+  "localId": zod.string().nullish(),
+  "crop": zod.string(),
+  "supplier": zod.string().nullish(),
+  "varietyName": zod.string(),
+  "maturity": zod.number().nullish(),
+  "traits": zod.string().nullish(),
+  "plantHeight": zod.string().nullish(),
+  "plantType": zod.string().nullish(),
+  "standability": zod.number().nullish(),
+  "stressTolerance": zod.number().nullish(),
+  "scnSource": zod.string().nullish(),
+  "prrGene": zod.string().nullish(),
+  "prrFieldTolerance": zod.number().nullish(),
+  "emergence": zod.number().nullish(),
+  "lowYieldEnv": zod.string().nullish(),
+  "highYieldEnv": zod.string().nullish(),
+  "ironDeficiencyChlorosis": zod.number().nullish(),
+  "brownStemRot": zod.number().nullish(),
+  "suddenDeathSyndrome": zod.number().nullish(),
+  "soybeanWhiteMold": zod.number().nullish(),
+  "frogeyeLeafSpot": zod.number().nullish(),
+  "southernStemCanker": zod.number().nullish(),
+  "rootKnotNematode": zod.number().nullish(),
+  "excluder": zod.string().nullish(),
+  "growthHabit": zod.string().nullish(),
+  "photoPath": zod.string().nullish(),
+  "notes": zod.string().nullish(),
+  "location": zod.string().nullish(),
+  "syncStatus": zod.string().optional(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})
+
+
+/**
+ * @summary Bulk sync soybean entries from local device
+ */
+export const SyncSoybeanEntriesBody = zod.object({
+  "entries": zod.array(zod.object({
+  "localId": zod.string().optional(),
+  "crop": zod.string(),
+  "supplier": zod.string().optional(),
+  "varietyName": zod.string(),
+  "maturity": zod.number().optional(),
+  "traits": zod.string().optional(),
+  "plantHeight": zod.string().optional(),
+  "plantType": zod.string().optional(),
+  "standability": zod.number().optional(),
+  "stressTolerance": zod.number().optional(),
+  "scnSource": zod.string().optional(),
+  "prrGene": zod.string().optional(),
+  "prrFieldTolerance": zod.number().optional(),
+  "emergence": zod.number().optional(),
+  "lowYieldEnv": zod.string().optional(),
+  "highYieldEnv": zod.string().optional(),
+  "ironDeficiencyChlorosis": zod.number().optional(),
+  "brownStemRot": zod.number().optional(),
+  "suddenDeathSyndrome": zod.number().optional(),
+  "soybeanWhiteMold": zod.number().optional(),
+  "frogeyeLeafSpot": zod.number().optional(),
+  "southernStemCanker": zod.number().optional(),
+  "rootKnotNematode": zod.number().optional(),
+  "excluder": zod.string().optional(),
+  "growthHabit": zod.string().optional(),
+  "photoPath": zod.string().optional(),
+  "notes": zod.string().optional(),
+  "location": zod.string().optional()
+}))
+})
+
+export const SyncSoybeanEntriesResponse = zod.object({
+  "synced": zod.number(),
+  "errors": zod.number(),
+  "ids": zod.array(zod.number()).optional()
+})
+
+
+/**
+ * @summary Export all soybean entries as JSON
+ */
+export const ExportSoybeanEntriesResponse = zod.object({
+  "entries": zod.array(zod.object({
+  "id": zod.number(),
+  "localId": zod.string().nullish(),
+  "crop": zod.string(),
+  "supplier": zod.string().nullish(),
+  "varietyName": zod.string(),
+  "maturity": zod.number().nullish(),
+  "traits": zod.string().nullish(),
+  "plantHeight": zod.string().nullish(),
+  "plantType": zod.string().nullish(),
+  "standability": zod.number().nullish(),
+  "stressTolerance": zod.number().nullish(),
+  "scnSource": zod.string().nullish(),
+  "prrGene": zod.string().nullish(),
+  "prrFieldTolerance": zod.number().nullish(),
+  "emergence": zod.number().nullish(),
+  "lowYieldEnv": zod.string().nullish(),
+  "highYieldEnv": zod.string().nullish(),
+  "ironDeficiencyChlorosis": zod.number().nullish(),
+  "brownStemRot": zod.number().nullish(),
+  "suddenDeathSyndrome": zod.number().nullish(),
+  "soybeanWhiteMold": zod.number().nullish(),
+  "frogeyeLeafSpot": zod.number().nullish(),
+  "southernStemCanker": zod.number().nullish(),
+  "rootKnotNematode": zod.number().nullish(),
+  "excluder": zod.string().nullish(),
+  "growthHabit": zod.string().nullish(),
+  "photoPath": zod.string().nullish(),
+  "notes": zod.string().nullish(),
+  "location": zod.string().nullish(),
+  "syncStatus": zod.string().optional(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})),
+  "exportedAt": zod.string()
+})
+
+
+/**
+ * @summary Import soybean entries from JSON
+ */
+export const ImportSoybeanEntriesBody = zod.object({
+  "entries": zod.array(zod.object({
+  "localId": zod.string().optional(),
+  "crop": zod.string(),
+  "supplier": zod.string().optional(),
+  "varietyName": zod.string(),
+  "maturity": zod.number().optional(),
+  "traits": zod.string().optional(),
+  "plantHeight": zod.string().optional(),
+  "plantType": zod.string().optional(),
+  "standability": zod.number().optional(),
+  "stressTolerance": zod.number().optional(),
+  "scnSource": zod.string().optional(),
+  "prrGene": zod.string().optional(),
+  "prrFieldTolerance": zod.number().optional(),
+  "emergence": zod.number().optional(),
+  "lowYieldEnv": zod.string().optional(),
+  "highYieldEnv": zod.string().optional(),
+  "ironDeficiencyChlorosis": zod.number().optional(),
+  "brownStemRot": zod.number().optional(),
+  "suddenDeathSyndrome": zod.number().optional(),
+  "soybeanWhiteMold": zod.number().optional(),
+  "frogeyeLeafSpot": zod.number().optional(),
+  "southernStemCanker": zod.number().optional(),
+  "rootKnotNematode": zod.number().optional(),
+  "excluder": zod.string().optional(),
+  "growthHabit": zod.string().optional(),
+  "photoPath": zod.string().optional(),
+  "notes": zod.string().optional(),
+  "location": zod.string().optional()
+})),
+  "clearExisting": zod.boolean().optional()
+})
+
+export const ImportSoybeanEntriesResponse = zod.object({
+  "imported": zod.number()
+})
+
+
+/**
+ * @summary Get a soybean entry by ID
+ */
+export const GetSoybeanEntryParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const GetSoybeanEntryResponse = zod.object({
+  "id": zod.number(),
+  "localId": zod.string().nullish(),
+  "crop": zod.string(),
+  "supplier": zod.string().nullish(),
+  "varietyName": zod.string(),
+  "maturity": zod.number().nullish(),
+  "traits": zod.string().nullish(),
+  "plantHeight": zod.string().nullish(),
+  "plantType": zod.string().nullish(),
+  "standability": zod.number().nullish(),
+  "stressTolerance": zod.number().nullish(),
+  "scnSource": zod.string().nullish(),
+  "prrGene": zod.string().nullish(),
+  "prrFieldTolerance": zod.number().nullish(),
+  "emergence": zod.number().nullish(),
+  "lowYieldEnv": zod.string().nullish(),
+  "highYieldEnv": zod.string().nullish(),
+  "ironDeficiencyChlorosis": zod.number().nullish(),
+  "brownStemRot": zod.number().nullish(),
+  "suddenDeathSyndrome": zod.number().nullish(),
+  "soybeanWhiteMold": zod.number().nullish(),
+  "frogeyeLeafSpot": zod.number().nullish(),
+  "southernStemCanker": zod.number().nullish(),
+  "rootKnotNematode": zod.number().nullish(),
+  "excluder": zod.string().nullish(),
+  "growthHabit": zod.string().nullish(),
+  "photoPath": zod.string().nullish(),
+  "notes": zod.string().nullish(),
+  "location": zod.string().nullish(),
+  "syncStatus": zod.string().optional(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})
+
+
+/**
+ * @summary Update a soybean entry
+ */
+export const UpdateSoybeanEntryParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const UpdateSoybeanEntryBody = zod.object({
+  "varietyName": zod.string().optional(),
+  "supplier": zod.string().optional(),
+  "maturity": zod.number().optional(),
+  "traits": zod.string().optional(),
+  "plantHeight": zod.string().optional(),
+  "plantType": zod.string().optional(),
+  "standability": zod.number().optional(),
+  "stressTolerance": zod.number().optional(),
+  "scnSource": zod.string().optional(),
+  "prrGene": zod.string().optional(),
+  "prrFieldTolerance": zod.number().optional(),
+  "emergence": zod.number().optional(),
+  "lowYieldEnv": zod.string().optional(),
+  "highYieldEnv": zod.string().optional(),
+  "ironDeficiencyChlorosis": zod.number().optional(),
+  "brownStemRot": zod.number().optional(),
+  "suddenDeathSyndrome": zod.number().optional(),
+  "soybeanWhiteMold": zod.number().optional(),
+  "frogeyeLeafSpot": zod.number().optional(),
+  "southernStemCanker": zod.number().optional(),
+  "rootKnotNematode": zod.number().optional(),
+  "excluder": zod.string().optional(),
+  "growthHabit": zod.string().optional(),
+  "photoPath": zod.string().optional(),
+  "notes": zod.string().optional(),
+  "location": zod.string().optional(),
+  "syncStatus": zod.string().optional()
+})
+
+export const UpdateSoybeanEntryResponse = zod.object({
+  "id": zod.number(),
+  "localId": zod.string().nullish(),
+  "crop": zod.string(),
+  "supplier": zod.string().nullish(),
+  "varietyName": zod.string(),
+  "maturity": zod.number().nullish(),
+  "traits": zod.string().nullish(),
+  "plantHeight": zod.string().nullish(),
+  "plantType": zod.string().nullish(),
+  "standability": zod.number().nullish(),
+  "stressTolerance": zod.number().nullish(),
+  "scnSource": zod.string().nullish(),
+  "prrGene": zod.string().nullish(),
+  "prrFieldTolerance": zod.number().nullish(),
+  "emergence": zod.number().nullish(),
+  "lowYieldEnv": zod.string().nullish(),
+  "highYieldEnv": zod.string().nullish(),
+  "ironDeficiencyChlorosis": zod.number().nullish(),
+  "brownStemRot": zod.number().nullish(),
+  "suddenDeathSyndrome": zod.number().nullish(),
+  "soybeanWhiteMold": zod.number().nullish(),
+  "frogeyeLeafSpot": zod.number().nullish(),
+  "southernStemCanker": zod.number().nullish(),
+  "rootKnotNematode": zod.number().nullish(),
+  "excluder": zod.string().nullish(),
+  "growthHabit": zod.string().nullish(),
+  "photoPath": zod.string().nullish(),
+  "notes": zod.string().nullish(),
+  "location": zod.string().nullish(),
+  "syncStatus": zod.string().optional(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})
+
+
+/**
+ * @summary Delete a soybean entry
+ */
+export const DeleteSoybeanEntryParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const DeleteSoybeanEntryResponse = zod.void()
+
+
+/**
  * @summary Request a presigned upload URL for a photo
  */
 export const RequestUploadUrlBody = zod.object({

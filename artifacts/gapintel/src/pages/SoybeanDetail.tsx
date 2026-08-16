@@ -1,0 +1,354 @@
+import { useParams, useLocation } from "wouter";
+import { useLocalSoybeanEntry, useDeleteLocalSoybeanEntry, useSaveLocalSoybeanEntry } from "@/hooks/use-local-soybean-entries";
+import { useState, useCallback } from "react";
+import { ChevronLeft, Trash2, Plus, Check, X, Camera } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Rating, SegmentedControl, TraitsSelector, MaturityDial } from "@/components/FormControls";
+import { CameraCapture } from "@/components/CameraCapture";
+import { cn } from "@/lib/utils";
+import type { SoybeanEntryLocal } from "@/lib/db";
+
+// ─── Option sets ──────────────────────────────────────────────────────────────
+const SB_TRAITS = ["XF", "XFS", "E", "ES", "RR", "LL", "VC"];
+const SUPPLIERS = [
+  { label: "Corn States", value: "Corn States" },
+  { label: "GDM", value: "GDM" },
+  { label: "Peterson", value: "Peterson" },
+  { label: "Greenleaf", value: "Greenleaf" },
+];
+const PLANT_HEIGHTS = [
+  { label: "S", value: "S" }, { label: "MS", value: "MS" },
+  { label: "M", value: "M" }, { label: "MT", value: "MT" }, { label: "T", value: "T" },
+];
+const PLANT_HEIGHT_LABELS: Record<string, string> = { S: "Short", MS: "Med-Short", M: "Medium", MT: "Med-Tall", T: "Tall" };
+const PLANT_TYPES = [
+  { label: "M", value: "M" }, { label: "MB", value: "MB" },
+  { label: "MU", value: "MU" }, { label: "B", value: "B" },
+];
+const PLANT_TYPE_LABELS: Record<string, string> = { M: "Medium", MB: "Med-Bush", MU: "Med-Upright", B: "Bush" };
+const TOLERANCE = [{ label: "NR", value: "NR" }, { label: "R", value: "R" }, { label: "HR", value: "HR" }];
+const TOL_LABELS: Record<string, string> = { NR: "Not Recommended", R: "Recommended", HR: "Highly Recommended" };
+const EXCLUDER = [{ label: "No", value: "No" }, { label: "Yes", value: "Yes" }];
+const GROWTH_HABIT = [{ label: "DET", value: "DET" }, { label: "IND", value: "IND" }];
+const GROWTH_HABIT_LABELS: Record<string, string> = { DET: "Determinate", IND: "Indeterminate" };
+
+// ─── Field definitions ────────────────────────────────────────────────────────
+type FieldType = "rating" | "segment" | "maturity" | "traits" | "text" | "textarea" | "camera";
+
+interface FieldDef {
+  key: keyof SoybeanEntryLocal;
+  label: string;
+  type: FieldType;
+  options?: { label: string; value: string }[];
+  labelMap?: Record<string, string>;
+}
+
+const SECTIONS: { title: string; fields: FieldDef[] }[] = [
+  {
+    title: "Basic Info",
+    fields: [
+      { key: "supplier", label: "Supplier", type: "segment", options: SUPPLIERS },
+      { key: "maturity", label: "Maturity Group", type: "maturity" },
+      { key: "traits", label: "Traits", type: "traits" },
+      { key: "plantHeight", label: "Plant Height", type: "segment", options: PLANT_HEIGHTS, labelMap: PLANT_HEIGHT_LABELS },
+      { key: "plantType", label: "Plant Type", type: "segment", options: PLANT_TYPES, labelMap: PLANT_TYPE_LABELS },
+      { key: "growthHabit", label: "Growth Habit", type: "segment", options: GROWTH_HABIT, labelMap: GROWTH_HABIT_LABELS },
+      { key: "location", label: "Location", type: "text" },
+    ],
+  },
+  {
+    title: "Agronomic Traits",
+    fields: [
+      { key: "standability", label: "Standability", type: "rating" },
+      { key: "stressTolerance", label: "Stress Tolerance", type: "rating" },
+      { key: "emergence", label: "Emergence", type: "rating" },
+    ],
+  },
+  {
+    title: "SCN & PRR",
+    fields: [
+      { key: "scnSource", label: "SCN Source", type: "text" },
+      { key: "prrGene", label: "PRR Gene", type: "text" },
+      { key: "prrFieldTolerance", label: "PRR Field Tolerance", type: "rating" },
+    ],
+  },
+  {
+    title: "Environment",
+    fields: [
+      { key: "lowYieldEnv", label: "Low Yield Environment", type: "segment", options: TOLERANCE, labelMap: TOL_LABELS },
+      { key: "highYieldEnv", label: "High Yield Environment", type: "segment", options: TOLERANCE, labelMap: TOL_LABELS },
+      { key: "excluder", label: "Excluder", type: "segment", options: EXCLUDER },
+    ],
+  },
+  {
+    title: "Disease Ratings",
+    fields: [
+      { key: "ironDeficiencyChlorosis", label: "Iron Deficiency Chlorosis", type: "rating" },
+      { key: "brownStemRot", label: "Brown Stem Rot", type: "rating" },
+      { key: "suddenDeathSyndrome", label: "Sudden Death Syndrome", type: "rating" },
+      { key: "soybeanWhiteMold", label: "Soybean White Mold", type: "rating" },
+      { key: "frogeyeLeafSpot", label: "Frogeye Leaf Spot", type: "rating" },
+      { key: "southernStemCanker", label: "Southern Stem Canker", type: "rating" },
+      { key: "rootKnotNematode", label: "Root Knot Nematode", type: "rating" },
+    ],
+  },
+  {
+    title: "Photo & Notes",
+    fields: [
+      { key: "photoPath", label: "Field Photo", type: "camera" },
+      { key: "notes", label: "Notes", type: "textarea" },
+    ],
+  },
+];
+
+// ─── Inline Field Row ─────────────────────────────────────────────────────────
+function FieldRow({ def, entry, onSave }: {
+  def: FieldDef;
+  entry: SoybeanEntryLocal;
+  onSave: (key: keyof SoybeanEntryLocal, value: any) => Promise<void>;
+}) {
+  const rawValue = entry[def.key];
+  const hasValue = rawValue !== null && rawValue !== undefined && rawValue !== "" && rawValue !== 0;
+
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState<any>(rawValue ?? getDefault(def));
+  const [saving, setSaving] = useState(false);
+
+  const handleSave = async () => {
+    setSaving(true);
+    await onSave(def.key, draft);
+    setSaving(false);
+    setEditing(false);
+  };
+
+  const handleCancel = () => {
+    setDraft(rawValue ?? getDefault(def));
+    setEditing(false);
+  };
+
+  return (
+    <div className={cn(
+      "border-b border-border/40 last:border-0 py-3 transition-all",
+      editing && "bg-muted/30 -mx-5 px-5 rounded-lg border-transparent"
+    )}>
+      {editing ? (
+        <div className="space-y-3">
+          <div className="flex items-center justify-between">
+            <span className="text-sm font-semibold">{def.label}</span>
+            <div className="flex gap-1">
+              <button onClick={handleCancel}
+                className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors">
+                <X size={16} />
+              </button>
+              <button onClick={handleSave} disabled={saving}
+                className="p-1.5 rounded-md bg-primary text-primary-foreground hover:bg-primary/90 transition-colors disabled:opacity-50">
+                <Check size={16} />
+              </button>
+            </div>
+          </div>
+          <EditControl def={def} value={draft} onChange={setDraft} />
+        </div>
+      ) : (
+        <div className="flex items-center justify-between gap-3 min-h-[2.5rem]">
+          <span className="text-sm text-muted-foreground flex-shrink-0 w-40">{def.label}</span>
+          {hasValue ? (
+            <button onClick={() => { setDraft(rawValue ?? getDefault(def)); setEditing(true); }}
+              className="flex-1 text-right">
+              <DisplayValue def={def} value={rawValue} />
+            </button>
+          ) : (
+            <button onClick={() => { setDraft(getDefault(def)); setEditing(true); }}
+              className="flex items-center gap-1 text-sm text-primary font-medium hover:text-primary/80 transition-colors ml-auto">
+              <Plus size={14} /> Add
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function getDefault(def: FieldDef): any {
+  if (def.type === "rating") return 0;
+  if (def.type === "maturity") return 3.0;
+  if (def.type === "traits") return [];
+  return "";
+}
+
+function DisplayValue({ def, value }: { def: FieldDef; value: any }) {
+  if (def.type === "rating") {
+    return (
+      <span className="flex gap-0.5 justify-end">
+        {Array.from({ length: 5 }).map((_, i) => (
+          <span key={i} className={cn("w-3 h-3 rounded-full inline-block", i < Number(value) ? "bg-primary" : "bg-muted")} />
+        ))}
+        <span className="ml-2 text-sm font-bold tabular-nums">{value}</span>
+      </span>
+    );
+  }
+  if (def.type === "maturity") {
+    return <span className="text-2xl font-black text-primary tabular-nums">{Number(value).toFixed(1)}</span>;
+  }
+  if (def.type === "traits") {
+    const list: string[] = typeof value === "string" ? value.split(",") : value ?? [];
+    return (
+      <span className="flex flex-wrap gap-1 justify-end">
+        {list.map((t) => (
+          <span key={t} className="px-2 py-0.5 rounded-full border bg-card text-xs font-medium">{t}</span>
+        ))}
+      </span>
+    );
+  }
+  if (def.type === "segment" && def.labelMap) {
+    return <span className="font-semibold text-sm">{def.labelMap[value as string] ?? value}</span>;
+  }
+  if (def.type === "segment") {
+    return <span className="font-semibold text-sm">{value}</span>;
+  }
+  if (def.type === "camera") {
+    return <span className="flex items-center gap-1 text-sm font-medium text-primary"><Camera size={14} /> View photo</span>;
+  }
+  if (def.type === "textarea") {
+    return <span className="text-sm text-foreground text-right line-clamp-2 max-w-xs">{value}</span>;
+  }
+  return <span className="font-semibold text-sm">{String(value)}</span>;
+}
+
+function EditControl({ def, value, onChange }: { def: FieldDef; value: any; onChange: (v: any) => void }) {
+  if (def.type === "rating") return <Rating value={value || 0} onChange={onChange} />;
+  if (def.type === "maturity") return <MaturityDial value={value ?? 3.0} onChange={onChange} />;
+  if (def.type === "traits") {
+    const arr: string[] = typeof value === "string" ? value.split(",").filter(Boolean) : value ?? [];
+    return <TraitsSelector options={SB_TRAITS} value={arr} onChange={(v) => onChange(v.join(","))} />;
+  }
+  if (def.type === "segment" && def.options) {
+    return <SegmentedControl options={def.options} value={value || ""} onChange={onChange} />;
+  }
+  if (def.type === "camera") return <CameraCapture value={value || ""} onChange={onChange} />;
+  if (def.type === "textarea") {
+    return (
+      <Textarea value={value || ""} onChange={(e) => onChange(e.target.value)}
+        className="min-h-[100px] text-base" placeholder="Add notes..." autoFocus />
+    );
+  }
+  return <Input value={value || ""} onChange={(e) => onChange(e.target.value)} className="h-11 text-base" autoFocus />;
+}
+
+// ─── Main page ────────────────────────────────────────────────────────────────
+export function SoybeanDetail() {
+  const { id } = useParams<{ id: string }>();
+  const [, setLocation] = useLocation();
+  const { data: entry, isLoading } = useLocalSoybeanEntry(id);
+  const deleteMutation = useDeleteLocalSoybeanEntry();
+  const saveMutation = useSaveLocalSoybeanEntry();
+
+  const handleSaveField = useCallback(
+    async (key: keyof SoybeanEntryLocal, value: any) => {
+      if (!entry) return;
+      const updated: SoybeanEntryLocal = {
+        ...entry,
+        [key]: value === "" || value === 0 ? null : value,
+        syncStatus: "pending",
+        updatedAt: new Date().toISOString(),
+      };
+      await saveMutation.mutateAsync(updated);
+    },
+    [entry, saveMutation]
+  );
+
+  const handleDelete = async () => {
+    if (!entry) return;
+    if (window.confirm("Delete this entry? This cannot be undone.")) {
+      await deleteMutation.mutateAsync(entry.localId);
+      setLocation("/soybeans");
+    }
+  };
+
+  if (isLoading) {
+    return <div className="flex items-center justify-center min-h-[60vh]"><div className="animate-pulse text-muted-foreground">Loading...</div></div>;
+  }
+
+  if (!entry) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[60vh] gap-4 p-8">
+        <p className="text-muted-foreground">Entry not found.</p>
+        <Button variant="outline" onClick={() => setLocation("/soybeans")}>Back</Button>
+      </div>
+    );
+  }
+
+  const pendingCount = SECTIONS.flatMap((s) => s.fields).filter((f) => {
+    const v = entry[f.key];
+    return v === null || v === undefined || v === "" || v === 0;
+  }).length;
+
+  return (
+    <div className="flex flex-col min-h-[calc(100vh-64px)] bg-muted/30 pb-20">
+      {/* Header */}
+      <div className="bg-card border-b p-4 sticky top-16 z-40 flex items-center justify-between">
+        <div className="flex items-center gap-2 min-w-0">
+          <Button variant="ghost" size="icon" onClick={() => window.history.back()}>
+            <ChevronLeft size={20} />
+          </Button>
+          <div className="min-w-0">
+            <h1 className="text-lg font-bold truncate">{entry.varietyName}</h1>
+            <div className="flex items-center gap-2 text-xs text-muted-foreground">
+              {entry.syncStatus === "pending" ? (
+                <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300 font-bold uppercase">Pending sync</span>
+              ) : (
+                <span className="px-2 py-0.5 rounded bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300 font-bold uppercase">Synced</span>
+              )}
+              {pendingCount > 0 && (
+                <span>{pendingCount} field{pendingCount !== 1 ? "s" : ""} not rated</span>
+              )}
+            </div>
+          </div>
+        </div>
+        <Button variant="ghost" size="icon" onClick={handleDelete}
+          className="text-destructive hover:bg-destructive/10 flex-shrink-0">
+          <Trash2 size={18} />
+        </Button>
+      </div>
+
+      {/* Banner */}
+      <div className="bg-primary/5 border-b px-6 py-4 flex items-center justify-between">
+        <div>
+          <div className="text-xs text-muted-foreground uppercase tracking-wider font-semibold mb-0.5">
+            {entry.supplier ? `${entry.supplier} · Soybean` : "Soybean Variety"}
+          </div>
+          <div className="text-2xl font-black tracking-tight">{entry.varietyName}</div>
+        </div>
+        {entry.maturity != null && (
+          <div className="text-right">
+            <div className="text-xs text-muted-foreground uppercase tracking-wider font-semibold mb-0.5">Maturity</div>
+            <div className="text-4xl font-black text-primary tabular-nums">{Number(entry.maturity).toFixed(1)}</div>
+          </div>
+        )}
+      </div>
+
+      {/* Sections */}
+      <div className="flex-1 p-4 space-y-4 max-w-2xl mx-auto w-full">
+        {SECTIONS.map((section) => (
+          <div key={section.title} className="bg-card rounded-xl border shadow-sm overflow-hidden">
+            <div className="px-5 py-3 border-b bg-muted/30 flex items-center justify-between">
+              <h2 className="font-bold text-sm uppercase tracking-wide text-muted-foreground">{section.title}</h2>
+              <span className="text-xs text-muted-foreground">
+                {section.fields.filter((f) => {
+                  const v = entry[f.key];
+                  return v !== null && v !== undefined && v !== "" && v !== 0;
+                }).length}/{section.fields.length}
+              </span>
+            </div>
+            <div className="px-5 divide-y divide-border/40">
+              {section.fields.map((def) => (
+                <FieldRow key={String(def.key)} def={def} entry={entry} onSave={handleSaveField} />
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}

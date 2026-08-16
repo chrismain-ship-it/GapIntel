@@ -16,6 +16,9 @@ import { Layout } from '@/components/Layout';
 import { Dashboard } from '@/pages/Dashboard';
 import { CornForm } from '@/pages/CornForm';
 import { EntryDetail } from '@/pages/EntryDetail';
+import { SoybeanList } from '@/pages/SoybeanList';
+import { SoybeanForm } from '@/pages/SoybeanForm';
+import { SoybeanDetail } from '@/pages/SoybeanDetail';
 import { Admin } from '@/pages/Admin';
 
 const queryClient = new QueryClient();
@@ -28,6 +31,9 @@ function Router() {
           <Route path="/" component={Dashboard} />
           <Route path="/corn/new" component={CornForm} />
           <Route path="/corn/:id" component={EntryDetail} />
+          <Route path="/soybeans" component={SoybeanList} />
+          <Route path="/soybeans/new" component={SoybeanForm} />
+          <Route path="/soybeans/:id" component={SoybeanDetail} />
           <Route path="/admin" component={Admin} />
           <Route component={NotFound} />
         </Switch>
