@@ -42,7 +42,10 @@ export function LocationCapture({ value, onChange }: LocationCaptureProps) {
       async (pos) => {
         const lat = parseFloat(pos.coords.latitude.toFixed(6));
         const lng = parseFloat(pos.coords.longitude.toFixed(6));
-        update({ latitude: lat, longitude: lng });
+
+        // Accumulate all fields locally so later async steps don't clobber earlier ones
+        let acc: LocationData = { ...value, latitude: lat, longitude: lng };
+        onChange(acc);
 
         // Reverse geocode
         setStatus("geocoding");
@@ -50,7 +53,8 @@ export function LocationCapture({ value, onChange }: LocationCaptureProps) {
           const geoRes = await fetch(`/api/geo/reverse?lat=${lat}&lng=${lng}`);
           if (geoRes.ok) {
             const { city, state } = await geoRes.json();
-            update({ latitude: lat, longitude: lng, city: city || "", state: state || "" });
+            acc = { ...acc, city: city || "", state: state || "" };
+            onChange(acc);
           }
         } catch {
           // non-fatal — keep lat/lng, skip city/state
@@ -62,13 +66,8 @@ export function LocationCapture({ value, onChange }: LocationCaptureProps) {
           const soilRes = await fetch(`/api/geo/soil?lat=${lat}&lng=${lng}`);
           if (soilRes.ok) {
             const { texture } = await soilRes.json();
-            update({
-              latitude: lat,
-              longitude: lng,
-              city: value.city || "",
-              state: value.state || "",
-              soilTexture: texture || "",
-            });
+            acc = { ...acc, soilTexture: texture || "" };
+            onChange(acc);
           }
         } catch {
           // non-fatal

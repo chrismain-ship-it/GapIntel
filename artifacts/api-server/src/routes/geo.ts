@@ -60,7 +60,7 @@ ORDER BY ch.hzdept_r ASC, c.comppct_r DESC
 `.trim();
 
   try {
-    const body = new URLSearchParams({ query, format: "json" });
+    const body = new URLSearchParams({ query, format: "JSON" });
     const response = await fetch(
       "https://SDMDataAccess.sc.egov.usda.gov/Tabular/SDMTabularService/post.rest",
       {
