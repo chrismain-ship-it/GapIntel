@@ -127,7 +127,10 @@ export function Dashboard() {
   ];
 
   return (
-    <div className="flex min-h-[calc(100vh-96px)] bg-muted/30">
+    <div className="flex flex-col min-h-[calc(100vh-96px)] bg-muted/30">
+
+    {/* ── Two-column body ── */}
+    <div className="flex flex-1 min-h-0">
 
       {/* ── Left Sidebar ── */}
       <aside className="w-48 bg-card border-r flex-shrink-0 sticky top-24 self-start h-[calc(100vh-96px)] flex flex-col">
@@ -202,21 +205,8 @@ export function Dashboard() {
 
       {/* ── Main Content ── */}
       <div className="flex-1 flex flex-col min-w-0">
-        {/* Search bar — sticky at the top of the content column */}
-        <div className="bg-card border-b px-4 py-3 sticky top-24 z-40">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={18} />
-            <Input
-              placeholder="Search hybrids or locations…"
-              className="pl-10 h-12 text-base rounded-xl bg-muted/50 border-transparent focus-visible:bg-card focus-visible:border-primary"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-          </div>
-        </div>
-
         {/* Entry list */}
-        <div className="flex-1 p-4">
+        <div className="flex-1 p-4 pb-24 overflow-y-auto">
           {isLoading ? (
             <div className="space-y-3">
               {[1, 2, 3].map((i) => (
@@ -282,17 +272,31 @@ export function Dashboard() {
         </div>
       </div>
 
-      {/* FAB */}
-      <div className="fixed bottom-6 right-6 z-50">
+    </div>{/* end two-column */}
+
+    {/* ── Bottom search bar — full width across sidebar + content ── */}
+    <div className="bg-card border-t px-4 py-3 sticky bottom-0 z-50">
+      <div className="flex items-center gap-3">
+        <div className="relative flex-1">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={18} />
+          <Input
+            placeholder="Search hybrids or locations…"
+            className="pl-10 h-12 text-base rounded-xl bg-muted/50 border-transparent focus-visible:bg-card focus-visible:border-primary"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        </div>
         <Link href="/corn/new">
           <Button
             size="icon"
-            className="h-16 w-16 rounded-full shadow-xl shadow-primary/25 bg-primary hover:bg-primary/90 text-primary-foreground"
+            className="h-12 w-12 rounded-full shadow-md bg-primary hover:bg-primary/90 text-primary-foreground flex-shrink-0"
           >
-            <Plus size={28} />
+            <Plus size={22} />
           </Button>
         </Link>
       </div>
+    </div>
+
     </div>
   );
 }
