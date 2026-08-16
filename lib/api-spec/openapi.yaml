@@ -631,6 +631,10 @@ components:
           type: ["string", "null"]
         photoPath:
           type: ["string", "null"]
+        photoPaths:
+          type: ["array", "null"]
+          items:
+            type: string
         notes:
           type: ["string", "null"]
         location:
@@ -718,6 +722,10 @@ components:
           type: string
         photoPath:
           type: string
+        photoPaths:
+          type: array
+          items:
+            type: string
         notes:
           type: string
         location:
@@ -794,6 +802,10 @@ components:
           type: string
         photoPath:
           type: string
+        photoPaths:
+          type: array
+          items:
+            type: string
         notes:
           type: string
         location:
@@ -920,6 +932,10 @@ components:
           type: ["string", "null"]
         photoPath:
           type: ["string", "null"]
+        photoPaths:
+          type: ["array", "null"]
+          items:
+            type: string
         notes:
           type: ["string", "null"]
         location:
@@ -997,6 +1013,10 @@ components:
           type: string
         photoPath:
           type: string
+        photoPaths:
+          type: array
+          items:
+            type: string
         notes:
           type: string
         location:
@@ -1063,6 +1083,10 @@ components:
           type: string
         photoPath:
           type: string
+        photoPaths:
+          type: array
+          items:
+            type: string
         notes:
           type: string
         location:
@@ -1179,6 +1203,10 @@ components:
           type: ["string", "null"]
         photoPath:
           type: ["string", "null"]
+        photoPaths:
+          type: ["array", "null"]
+          items:
+            type: string
         notes:
           type: ["string", "null"]
         location:
@@ -1266,6 +1294,10 @@ components:
           type: string
         photoPath:
           type: string
+        photoPaths:
+          type: array
+          items:
+            type: string
         notes:
           type: string
         location:
@@ -1342,6 +1374,10 @@ components:
           type: string
         photoPath:
           type: string
+        photoPaths:
+          type: array
+          items:
+            type: string
         notes:
           type: string
         location:

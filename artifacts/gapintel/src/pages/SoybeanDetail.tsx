@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Rating, SegmentedControl, TraitsSelector, MaturityDial } from "@/components/FormControls";
-import { CameraCapture } from "@/components/CameraCapture";
+import { MultiPhotoCapture } from "@/components/MultiPhotoCapture";
 import { LocationCapture, type LocationData } from "@/components/LocationCapture";
 import { cn } from "@/lib/utils";
 import type { SoybeanEntryLocal } from "@/lib/db";
@@ -36,7 +36,7 @@ const GROWTH_HABIT = [{ label: "DET", value: "DET" }, { label: "IND", value: "IN
 const GROWTH_HABIT_LABELS: Record<string, string> = { DET: "Determinate", IND: "Indeterminate" };
 
 // ─── Field definitions ────────────────────────────────────────────────────────
-type FieldType = "rating" | "segment" | "maturity" | "traits" | "text" | "textarea" | "camera";
+type FieldType = "rating" | "segment" | "maturity" | "traits" | "text" | "textarea" | "camera" | "multi-camera";
 
 interface FieldDef {
   key: keyof SoybeanEntryLocal;
@@ -97,7 +97,7 @@ const SECTIONS: { title: string; fields: FieldDef[] }[] = [
   {
     title: "Photo & Notes",
     fields: [
-      { key: "photoPath", label: "Field Photo", type: "camera" },
+      { key: "photoPaths", label: "Field Photos", type: "multi-camera" },
       { key: "notes", label: "Notes", type: "textarea" },
     ],
   },
@@ -207,8 +207,9 @@ function DisplayValue({ def, value }: { def: FieldDef; value: any }) {
   if (def.type === "segment") {
     return <span className="font-semibold text-sm">{value}</span>;
   }
-  if (def.type === "camera") {
-    return <span className="flex items-center gap-1 text-sm font-medium text-primary"><Camera size={14} /> View photo</span>;
+  if (def.type === "multi-camera") {
+    const count = Array.isArray(value) ? value.length : 0;
+    return <span className="flex items-center gap-1 text-sm font-medium text-primary"><Camera size={14} /> {count > 0 ? `${count} photo${count !== 1 ? "s" : ""}` : "No photos"}</span>;
   }
   if (def.type === "textarea") {
     return <span className="text-sm text-foreground text-right line-clamp-2 max-w-xs">{value}</span>;
@@ -226,7 +227,7 @@ function EditControl({ def, value, onChange }: { def: FieldDef; value: any; onCh
   if (def.type === "segment" && def.options) {
     return <SegmentedControl options={def.options} value={value || ""} onChange={onChange} />;
   }
-  if (def.type === "camera") return <CameraCapture value={value || ""} onChange={onChange} />;
+  if (def.type === "multi-camera") return <MultiPhotoCapture value={Array.isArray(value) ? value : []} onChange={onChange} />;
   if (def.type === "textarea") {
     return (
       <Textarea value={value || ""} onChange={(e) => onChange(e.target.value)}

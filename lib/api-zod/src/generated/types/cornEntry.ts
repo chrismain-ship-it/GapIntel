@@ -69,6 +69,8 @@ export interface CornEntry {
   /** @nullable */
   photoPath?: string | null;
   /** @nullable */
+  photoPaths?: string[] | null;
+  /** @nullable */
   notes?: string | null;
   /** @nullable */
   location?: string | null;

@@ -36,6 +36,7 @@ export interface CornEntryUpdate {
   lowYieldEnv?: string;
   highPhTolerance?: string;
   photoPath?: string;
+  photoPaths?: string[];
   notes?: string;
   location?: string;
   latitude?: number;

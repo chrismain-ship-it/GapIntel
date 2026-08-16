@@ -31,6 +31,7 @@ export interface SoybeanEntryUpdate {
   excluder?: string;
   growthHabit?: string;
   photoPath?: string;
+  photoPaths?: string[];
   notes?: string;
   location?: string;
   latitude?: number;

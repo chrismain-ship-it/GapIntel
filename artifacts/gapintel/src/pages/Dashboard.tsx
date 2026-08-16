@@ -64,6 +64,7 @@ export function Dashboard() {
         lowYieldEnv: e.lowYieldEnv || undefined,
         highPhTolerance: e.highPhTolerance || undefined,
         photoPath: e.photoPath || undefined,
+        photoPaths: e.photoPaths?.length ? e.photoPaths : undefined,
         notes: e.notes || undefined,
         location: e.location || undefined,
         latitude: e.latitude ?? undefined,

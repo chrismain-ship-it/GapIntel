@@ -37,6 +37,7 @@ export const soybeanEntriesTable = pgTable("soybean_entries", {
   excluder: text("excluder"),
   growthHabit: text("growth_habit"),
   photoPath: text("photo_path"),
+  photoPaths: text("photo_paths"),
   notes: text("notes"),
   location: text("location"),
   latitude: real("latitude"),

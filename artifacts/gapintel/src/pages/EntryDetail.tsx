@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Rating, SegmentedControl, TraitsSelector, RMDial } from "@/components/FormControls";
-import { CameraCapture } from "@/components/CameraCapture";
+import { MultiPhotoCapture } from "@/components/MultiPhotoCapture";
 import { LocationCapture, type LocationData } from "@/components/LocationCapture";
 import { cn } from "@/lib/utils";
 import type { CornEntryLocal } from "@/lib/db";
@@ -32,7 +32,7 @@ const EAR_HEIGHT_LABELS: Record<string,string> = { L:"Low", M:"Medium", MT:"Med-
 const EAR_FLEX_LABELS: Record<string,string> = { D:"Determinate", F:"Flex", SF:"Semi-Flex", SD:"Semi-Det" };
 const TOL_LABELS: Record<string,string> = { NR:"Not Recommended", R:"Recommended", HR:"Highly Recommended" };
 
-type FieldType = "rating" | "segment" | "rm" | "traits" | "text" | "textarea" | "camera";
+type FieldType = "rating" | "segment" | "rm" | "traits" | "text" | "textarea" | "camera" | "multi-camera";
 
 interface FieldDef {
   key: keyof CornEntryLocal;
@@ -96,7 +96,7 @@ const SECTIONS: { title: string; fields: FieldDef[] }[] = [
   {
     title: "Photo & Notes",
     fields: [
-      { key: "photoPath", label: "Field Photo", type: "camera" },
+      { key: "photoPaths", label: "Field Photos", type: "multi-camera" },
       { key: "notes", label: "Notes", type: "textarea" },
     ],
   },
@@ -241,10 +241,11 @@ function DisplayValue({ def, value }: { def: FieldDef; value: any }) {
   if (def.type === "segment" && def.labelMap) {
     return <span className="font-semibold text-sm">{def.labelMap[value as string] ?? value}</span>;
   }
-  if (def.type === "camera") {
+  if (def.type === "multi-camera") {
+    const count = Array.isArray(value) ? value.length : 0;
     return (
       <span className="flex items-center gap-1 text-sm font-medium text-primary">
-        <Camera size={14} /> View photo
+        <Camera size={14} /> {count > 0 ? `${count} photo${count !== 1 ? "s" : ""}` : "No photos"}
       </span>
     );
   }
@@ -284,8 +285,8 @@ function EditControl({
   if (def.type === "segment" && def.options) {
     return <SegmentedControl options={def.options} value={value || ""} onChange={onChange} />;
   }
-  if (def.type === "camera") {
-    return <CameraCapture value={value || ""} onChange={onChange} />;
+  if (def.type === "multi-camera") {
+    return <MultiPhotoCapture value={Array.isArray(value) ? value : []} onChange={onChange} />;
   }
   if (def.type === "textarea") {
     return (

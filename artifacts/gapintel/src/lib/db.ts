@@ -33,6 +33,7 @@ export type CornEntryLocal = {
   lowYieldEnv?: string | null;
   highPhTolerance?: string | null;
   photoPath?: string | null;
+  photoPaths?: string[];
   notes?: string | null;
   location?: string | null;
   latitude?: number | null;
@@ -74,6 +75,7 @@ export type SoybeanEntryLocal = {
   excluder?: string | null;
   growthHabit?: string | null;
   photoPath?: string | null;
+  photoPaths?: string[];
   notes?: string | null;
   location?: string | null;
   latitude?: number | null;
@@ -120,6 +122,7 @@ export type CottonEntryLocal = {
   rootKnotNematode?: string | null;
   reniformNematode?: string | null;
   photoPath?: string | null;
+  photoPaths?: string[];
   notes?: string | null;
   location?: string | null;
   latitude?: number | null;

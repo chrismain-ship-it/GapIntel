@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Rating, SegmentedControl } from "@/components/FormControls";
-import { CameraCapture } from "@/components/CameraCapture";
+import { MultiPhotoCapture } from "@/components/MultiPhotoCapture";
 import { LocationCapture, type LocationData } from "@/components/LocationCapture";
 import { cn } from "@/lib/utils";
 import type { CottonEntryLocal } from "@/lib/db";
@@ -50,7 +50,7 @@ const NEM_OPTIONS = [
 ];
 
 // ─── FieldDef ─────────────────────────────────────────────────────────────────
-type FieldType = "text" | "rating" | "segment" | "number" | "camera" | "textarea" | "branch";
+type FieldType = "text" | "rating" | "segment" | "number" | "camera" | "textarea" | "branch" | "multi-camera";
 interface FieldDef {
   key: keyof CottonEntryLocal;
   label: string;
@@ -114,7 +114,7 @@ const SECTIONS: { title: string; fields: FieldDef[] }[] = [
   {
     title: "Photo & Notes",
     fields: [
-      { key: "photoPath", label: "Photo", type: "camera" },
+      { key: "photoPaths", label: "Photos", type: "multi-camera" },
       { key: "notes", label: "Notes", type: "textarea" },
     ],
   },
@@ -190,8 +190,9 @@ function DisplayValue({ def, value }: { def: FieldDef; value: any }) {
   if (def.type === "number") {
     return <span className="font-semibold text-sm tabular-nums">{value}</span>;
   }
-  if (def.type === "camera") {
-    return <span className="text-sm font-medium text-primary">View photo</span>;
+  if (def.type === "multi-camera") {
+    const count = Array.isArray(value) ? value.length : 0;
+    return <span className="text-sm font-medium text-primary">{count > 0 ? `${count} photo${count !== 1 ? "s" : ""}` : "No photos"}</span>;
   }
   if (def.type === "textarea") {
     return <span className="text-sm text-right line-clamp-2 max-w-xs">{value}</span>;
@@ -214,7 +215,7 @@ function EditControl({ def, value, onChange }: { def: FieldDef; value: any; onCh
   if (def.type === "segment" && def.options) {
     return <SegmentedControl options={def.options} value={value || ""} onChange={onChange} />;
   }
-  if (def.type === "camera") return <CameraCapture value={value || ""} onChange={onChange} />;
+  if (def.type === "multi-camera") return <MultiPhotoCapture value={Array.isArray(value) ? value : []} onChange={onChange} />;
   if (def.type === "textarea") {
     return <Textarea value={value || ""} onChange={(e) => onChange(e.target.value)} className="min-h-[100px]" autoFocus />;
   }

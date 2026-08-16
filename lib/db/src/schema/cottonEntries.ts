@@ -42,6 +42,7 @@ export const cottonEntriesTable = pgTable("cotton_entries", {
   rootKnotNematode: text("root_knot_nematode"),
   reniformNematode: text("reniform_nematode"),
   photoPath: text("photo_path"),
+  photoPaths: text("photo_paths"),
   notes: text("notes"),
   location: text("location"),
   latitude: real("latitude"),

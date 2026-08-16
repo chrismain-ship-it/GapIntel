@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { Rating, SegmentedControl } from "@/components/FormControls";
-import { CameraCapture } from "@/components/CameraCapture";
+import { MultiPhotoCapture } from "@/components/MultiPhotoCapture";
 import { LocationCapture } from "@/components/LocationCapture";
 import { useSaveLocalCottonEntry, useLocalCottonEntry } from "@/hooks/use-local-cotton-entries";
 import type { CottonEntryLocal } from "@/lib/db";
@@ -174,7 +174,7 @@ export function CottonForm() {
           areolateMildewTolerance: "",
           rootKnotNematode: "",
           reniformNematode: "",
-          photoPath: "",
+          photoPaths: [],
           notes: "",
           locationData: { location: "", latitude: null, longitude: null, city: "", state: "", soilTexture: "" },
         },
@@ -214,7 +214,7 @@ export function CottonForm() {
         areolateMildewTolerance: data.areolateMildewTolerance || null,
         rootKnotNematode: data.rootKnotNematode || null,
         reniformNematode: data.reniformNematode || null,
-        photoPath: data.photoPath || null,
+        photoPaths: data.photoPaths || [],
         notes: data.notes || null,
         location: loc.location || null,
         latitude: loc.latitude ?? null,
@@ -406,8 +406,8 @@ export function CottonForm() {
         {/* ── Photo ── */}
         <div className="space-y-4 bg-card p-5 rounded-xl border shadow-sm">
           <h2 className="text-lg font-bold border-b pb-2">Photo</h2>
-          <Controller name="photoPath" control={control}
-            render={({ field }) => <CameraCapture value={field.value || ""} onChange={field.onChange} />} />
+          <Controller name="photoPaths" control={control}
+            render={({ field }) => <MultiPhotoCapture value={field.value || []} onChange={field.onChange} />} />
         </div>
 
         {/* ── Notes ── */}

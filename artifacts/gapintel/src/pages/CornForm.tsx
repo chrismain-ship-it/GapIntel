@@ -7,7 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { useForm, Controller } from "react-hook-form";
 import { Rating, SegmentedControl, TraitsSelector, RMDial } from "@/components/FormControls";
-import { CameraCapture } from "@/components/CameraCapture";
+import { MultiPhotoCapture } from "@/components/MultiPhotoCapture";
 import { LocationCapture } from "@/components/LocationCapture";
 import { useSaveLocalEntry } from "@/hooks/use-local-entries";
 import { useLocation } from "wouter";
@@ -94,7 +94,7 @@ export function CornForm({ existingEntry }: { existingEntry?: CornEntryLocal, pa
       highYieldEnv: "",
       lowYieldEnv: "",
       highPhTolerance: "",
-      photoPath: "",
+      photoPaths: [],
       locationData: { location: '', latitude: null, longitude: null, city: '', state: '', soilTexture: '' }
     }
   });
@@ -132,7 +132,7 @@ export function CornForm({ existingEntry }: { existingEntry?: CornEntryLocal, pa
         highYieldEnv: data.highYieldEnv || null,
         lowYieldEnv: data.lowYieldEnv || null,
         highPhTolerance: data.highPhTolerance || null,
-        photoPath: data.photoPath || null,
+        photoPaths: data.photoPaths || [],
         notes: data.notes || null,
         location: data.locationData?.location || null,
         latitude: data.locationData?.latitude ?? null,
@@ -226,10 +226,10 @@ export function CornForm({ existingEntry }: { existingEntry?: CornEntryLocal, pa
           <div className="space-y-4 bg-card p-5 rounded-xl border shadow-sm">
             <h2 className="text-lg font-bold border-b pb-2">Photo</h2>
             <Controller
-              name="photoPath"
+              name="photoPaths"
               control={control}
               render={({ field }) => (
-                <CameraCapture value={field.value} onChange={field.onChange} />
+                <MultiPhotoCapture value={field.value || []} onChange={field.onChange} />
               )}
             />
           </div>

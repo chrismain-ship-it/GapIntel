@@ -36,6 +36,7 @@ export interface CottonEntryUpdate {
   rootKnotNematode?: string;
   reniformNematode?: string;
   photoPath?: string;
+  photoPaths?: string[];
   notes?: string;
   location?: string;
   latitude?: number;

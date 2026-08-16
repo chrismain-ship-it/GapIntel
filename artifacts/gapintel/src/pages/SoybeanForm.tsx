@@ -6,7 +6,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { useForm, Controller } from "react-hook-form";
 import { Rating, SegmentedControl, TraitsSelector, MaturityDial } from "@/components/FormControls";
-import { CameraCapture } from "@/components/CameraCapture";
+import { MultiPhotoCapture } from "@/components/MultiPhotoCapture";
 import { LocationCapture } from "@/components/LocationCapture";
 import { useSaveLocalSoybeanEntry } from "@/hooks/use-local-soybean-entries";
 import { useToast } from "@/hooks/use-toast";
@@ -89,7 +89,7 @@ export function SoybeanForm({ existingEntry }: { existingEntry?: SoybeanEntryLoc
           rootKnotNematode: 0,
           excluder: "",
           growthHabit: "",
-          photoPath: "",
+          photoPaths: [],
           notes: "",
           locationData: { location: '', latitude: null, longitude: null, city: '', state: '', soilTexture: '' },
         },
@@ -123,7 +123,7 @@ export function SoybeanForm({ existingEntry }: { existingEntry?: SoybeanEntryLoc
         rootKnotNematode: data.rootKnotNematode || null,
         excluder: data.excluder || null,
         growthHabit: data.growthHabit || null,
-        photoPath: data.photoPath || null,
+        photoPaths: data.photoPaths || [],
         notes: data.notes || null,
         location: data.locationData?.location || null,
         latitude: data.locationData?.latitude ?? null,
@@ -202,8 +202,8 @@ export function SoybeanForm({ existingEntry }: { existingEntry?: SoybeanEntryLoc
         {/* Photo */}
         <div className="space-y-4 bg-card p-5 rounded-xl border shadow-sm">
           <h2 className="text-lg font-bold border-b pb-2">Photo</h2>
-          <Controller name="photoPath" control={control}
-            render={({ field }) => <CameraCapture value={field.value} onChange={field.onChange} />} />
+          <Controller name="photoPaths" control={control}
+            render={({ field }) => <MultiPhotoCapture value={field.value || []} onChange={field.onChange} />} />
         </div>
 
         {/* Agronomic */}

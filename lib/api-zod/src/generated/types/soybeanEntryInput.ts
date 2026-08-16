@@ -33,6 +33,7 @@ export interface SoybeanEntryInput {
   excluder?: string;
   growthHabit?: string;
   photoPath?: string;
+  photoPaths?: string[];
   notes?: string;
   location?: string;
   latitude?: number;

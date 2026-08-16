@@ -14,6 +14,14 @@ import {
 
 const router: IRouter = Router();
 
+function ser(data: Record<string, any>): Record<string, any> {
+  const { photoPaths, ...rest } = data;
+  return { ...rest, photoPaths: Array.isArray(photoPaths) && photoPaths.length ? JSON.stringify(photoPaths) : null };
+}
+function des(row: Record<string, any>): Record<string, any> {
+  return { ...row, photoPaths: row.photoPaths ? JSON.parse(row.photoPaths) : [] };
+}
+
 // List soybean entries
 router.get("/soybean-entries", async (req, res): Promise<void> => {
   const query = ListSoybeanEntriesQueryParams.safeParse(req.query);
@@ -37,7 +45,7 @@ router.get("/soybean-entries", async (req, res): Promise<void> => {
     );
   }
 
-  res.json(rows);
+  res.json(rows.map(des));
 });
 
 // Create soybean entry
@@ -50,10 +58,10 @@ router.post("/soybean-entries", async (req, res): Promise<void> => {
 
   const [entry] = await db
     .insert(soybeanEntriesTable)
-    .values({ ...parsed.data, syncStatus: "synced" })
+    .values({ ...ser(parsed.data), syncStatus: "synced" })
     .returning();
 
-  res.status(201).json(entry);
+  res.status(201).json(des(entry));
 });
 
 // Sync (bulk upsert) soybean entries from local device
@@ -78,7 +86,7 @@ router.post("/soybean-entries/sync", async (req, res): Promise<void> => {
         if (existing.length > 0) {
           const [updated] = await db
             .update(soybeanEntriesTable)
-            .set({ ...entry, syncStatus: "synced", updatedAt: new Date() })
+            .set({ ...ser(entry as Record<string, any>), syncStatus: "synced", updatedAt: new Date() })
             .where(eq(soybeanEntriesTable.localId, entry.localId))
             .returning();
           ids.push(updated.id);
@@ -88,7 +96,7 @@ router.post("/soybean-entries/sync", async (req, res): Promise<void> => {
 
       const [inserted] = await db
         .insert(soybeanEntriesTable)
-        .values({ ...entry, syncStatus: "synced" })
+        .values({ ...ser(entry as Record<string, any>), syncStatus: "synced" })
         .returning();
       ids.push(inserted.id);
     } catch {
@@ -102,7 +110,7 @@ router.post("/soybean-entries/sync", async (req, res): Promise<void> => {
 // Export all entries
 router.get("/soybean-entries/export", async (_req, res): Promise<void> => {
   const entries = await db.select().from(soybeanEntriesTable).orderBy(soybeanEntriesTable.createdAt);
-  res.json({ entries, exportedAt: new Date().toISOString() });
+  res.json({ entries: entries.map(des), exportedAt: new Date().toISOString() });
 });
 
 // Import entries
@@ -120,7 +128,7 @@ router.post("/soybean-entries/import", async (req, res): Promise<void> => {
   let imported = 0;
   for (const entry of parsed.data.entries) {
     try {
-      await db.insert(soybeanEntriesTable).values({ ...entry, syncStatus: "synced" });
+      await db.insert(soybeanEntriesTable).values({ ...ser(entry as Record<string, any>), syncStatus: "synced" });
       imported++;
     } catch {
       // skip duplicates or invalid entries
@@ -148,7 +156,7 @@ router.get("/soybean-entries/:id", async (req, res): Promise<void> => {
     return;
   }
 
-  res.json(entry);
+  res.json(des(entry));
 });
 
 // Update soybean entry
@@ -167,7 +175,7 @@ router.patch("/soybean-entries/:id", async (req, res): Promise<void> => {
 
   const [entry] = await db
     .update(soybeanEntriesTable)
-    .set({ ...parsed.data, updatedAt: new Date() })
+    .set({ ...ser(parsed.data as Record<string, any>), updatedAt: new Date() })
     .where(eq(soybeanEntriesTable.id, params.data.id))
     .returning();
 
@@ -176,7 +184,7 @@ router.patch("/soybean-entries/:id", async (req, res): Promise<void> => {
     return;
   }
 
-  res.json(entry);
+  res.json(des(entry));
 });
 
 // Delete soybean entry

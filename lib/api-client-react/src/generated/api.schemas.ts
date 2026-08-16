@@ -80,6 +80,8 @@ export interface CornEntry {
   /** @nullable */
   photoPath?: string | null;
   /** @nullable */
+  photoPaths?: string[] | null;
+  /** @nullable */
   notes?: string | null;
   /** @nullable */
   location?: string | null;
@@ -130,6 +132,7 @@ export interface CornEntryInput {
   lowYieldEnv?: string;
   highPhTolerance?: string;
   photoPath?: string;
+  photoPaths?: string[];
   notes?: string;
   location?: string;
   latitude?: number;
@@ -169,6 +172,7 @@ export interface CornEntryUpdate {
   lowYieldEnv?: string;
   highPhTolerance?: string;
   photoPath?: string;
+  photoPaths?: string[];
   notes?: string;
   location?: string;
   latitude?: number;
@@ -256,6 +260,8 @@ export interface SoybeanEntry {
   /** @nullable */
   photoPath?: string | null;
   /** @nullable */
+  photoPaths?: string[] | null;
+  /** @nullable */
   notes?: string | null;
   /** @nullable */
   location?: string | null;
@@ -301,6 +307,7 @@ export interface SoybeanEntryInput {
   excluder?: string;
   growthHabit?: string;
   photoPath?: string;
+  photoPaths?: string[];
   notes?: string;
   location?: string;
   latitude?: number;
@@ -335,6 +342,7 @@ export interface SoybeanEntryUpdate {
   excluder?: string;
   growthHabit?: string;
   photoPath?: string;
+  photoPaths?: string[];
   notes?: string;
   location?: string;
   latitude?: number;
@@ -422,6 +430,8 @@ export interface CottonEntry {
   /** @nullable */
   photoPath?: string | null;
   /** @nullable */
+  photoPaths?: string[] | null;
+  /** @nullable */
   notes?: string | null;
   /** @nullable */
   location?: string | null;
@@ -472,6 +482,7 @@ export interface CottonEntryInput {
   rootKnotNematode?: string;
   reniformNematode?: string;
   photoPath?: string;
+  photoPaths?: string[];
   notes?: string;
   location?: string;
   latitude?: number;
@@ -511,6 +522,7 @@ export interface CottonEntryUpdate {
   rootKnotNematode?: string;
   reniformNematode?: string;
   photoPath?: string;
+  photoPaths?: string[];
   notes?: string;
   location?: string;
   latitude?: number;

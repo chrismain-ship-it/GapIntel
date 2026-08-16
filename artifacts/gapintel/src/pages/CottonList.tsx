@@ -59,6 +59,7 @@ export function CottonList() {
         rootKnotNematode: e.rootKnotNematode || undefined,
         reniformNematode: e.reniformNematode || undefined,
         photoPath: e.photoPath || undefined,
+        photoPaths: e.photoPaths?.length ? e.photoPaths : undefined,
         notes: e.notes || undefined,
         location: e.location || undefined,
         latitude: e.latitude ?? undefined,

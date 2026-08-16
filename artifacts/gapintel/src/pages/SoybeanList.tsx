@@ -57,6 +57,7 @@ export function SoybeanList() {
         excluder: e.excluder || undefined,
         growthHabit: e.growthHabit || undefined,
         photoPath: e.photoPath || undefined,
+        photoPaths: e.photoPaths?.length ? e.photoPaths : undefined,
         notes: e.notes || undefined,
         location: e.location || undefined,
         latitude: e.latitude ?? undefined,
