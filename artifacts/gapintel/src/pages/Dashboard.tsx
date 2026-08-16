@@ -91,9 +91,8 @@ export function Dashboard() {
 
   return (
     <div className="flex flex-col min-h-[calc(100vh-56px)] bg-muted/30">
-      <div className="bg-card border-b p-4 sticky top-14 z-40">
-        <div className="flex items-center justify-between mb-4">
-          <h1 className="text-2xl font-bold tracking-tight">Field Data</h1>
+      <div className="bg-card border-b p-4 sticky top-16 z-40">
+        <div className="flex items-center justify-end mb-4">
           <Button 
             variant="outline" 
             size="sm" 
@@ -121,27 +120,43 @@ export function Dashboard() {
           />
         </div>
 
-        <div className="flex gap-2 pb-1 overflow-x-auto snap-x no-scrollbar">
-          <button 
-            className={cn(
-              "px-5 py-2 rounded-full text-sm font-medium transition-colors snap-start whitespace-nowrap",
-              activeTab === "corn" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
-            )}
+        <div className="grid grid-cols-3 gap-3">
+          <button
+            data-testid="tab-corn"
             onClick={() => setActiveTab("corn")}
+            className={cn(
+              "rounded-xl border p-3 text-left transition-all",
+              activeTab === "corn"
+                ? "bg-primary text-primary-foreground border-primary shadow-md"
+                : "bg-muted/50 text-foreground border-transparent hover:border-primary/30"
+            )}
           >
-            Corn
+            <div className={cn("text-2xl font-bold leading-none mb-1", activeTab === "corn" ? "text-primary-foreground" : "text-primary")}>
+              {entries.filter(e => e.crop === "corn").length}
+            </div>
+            <div className={cn("text-xs font-semibold uppercase tracking-wide", activeTab === "corn" ? "text-primary-foreground/80" : "text-muted-foreground")}>
+              Corn
+            </div>
           </button>
-          <button 
-            className="px-5 py-2 rounded-full text-sm font-medium transition-colors bg-muted text-muted-foreground/50 cursor-not-allowed snap-start whitespace-nowrap"
+
+          <button
+            data-testid="tab-soybeans"
             disabled
+            className="rounded-xl border border-transparent bg-muted/30 p-3 text-left cursor-not-allowed opacity-60"
           >
-            Soybeans (Coming Soon)
+            <div className="text-2xl font-bold leading-none mb-1 text-muted-foreground">0</div>
+            <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Soybeans</div>
+            <div className="text-[10px] text-muted-foreground/60 mt-0.5">Coming Soon</div>
           </button>
-          <button 
-            className="px-5 py-2 rounded-full text-sm font-medium transition-colors bg-muted text-muted-foreground/50 cursor-not-allowed snap-start whitespace-nowrap"
+
+          <button
+            data-testid="tab-cotton"
             disabled
+            className="rounded-xl border border-transparent bg-muted/30 p-3 text-left cursor-not-allowed opacity-60"
           >
-            Cotton (Coming Soon)
+            <div className="text-2xl font-bold leading-none mb-1 text-muted-foreground">0</div>
+            <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Cotton</div>
+            <div className="text-[10px] text-muted-foreground/60 mt-0.5">Coming Soon</div>
           </button>
         </div>
       </div>

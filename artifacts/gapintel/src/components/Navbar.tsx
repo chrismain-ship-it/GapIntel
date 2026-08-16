@@ -8,12 +8,13 @@ export function Navbar() {
 
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-card">
-      <div className="container mx-auto flex h-14 items-center px-4 justify-between">
-        <Link href="/" className="flex items-center gap-2">
-          <img src={logoUrl} alt="GapIntel Logo" className="h-8 w-auto object-contain" />
-          <span className="font-bold text-lg text-primary tracking-tight">GapIntel</span>
-        </Link>
-        <div className="flex items-center gap-2">
+      <div className="container mx-auto flex h-16 items-center px-4 relative">
+        <div className="absolute left-1/2 -translate-x-1/2">
+          <Link href="/">
+            <img src={logoUrl} alt="GapIntel Logo" className="h-12 w-auto object-contain" />
+          </Link>
+        </div>
+        <div className="flex items-center gap-2 ml-auto">
           <button
             onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
             className="p-2 rounded-full hover:bg-muted transition-colors text-foreground"
