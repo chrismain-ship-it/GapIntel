@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useLocalEntries, useLocalPendingEntries, useMarkSynced } from "@/hooks/use-local-entries";
 import { useLocalSoybeanEntries } from "@/hooks/use-local-soybean-entries";
+import { useLocalCottonEntries } from "@/hooks/use-local-cotton-entries";
 import { useSyncCornEntries } from "@workspace/api-client-react";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
@@ -14,6 +15,7 @@ export function Dashboard() {
   const { data: entries = [], isLoading } = useLocalEntries();
   const { data: pendingEntries = [] } = useLocalPendingEntries();
   const { data: soybeanEntries = [] } = useLocalSoybeanEntries();
+  const { data: cottonEntries = [] } = useLocalCottonEntries();
   const syncMutation = useSyncCornEntries();
   const markSynced = useMarkSynced();
   const { toast } = useToast();
@@ -105,9 +107,9 @@ export function Dashboard() {
     {
       id: "cotton",
       label: "Cotton",
-      count: 0,
-      disabled: true,
-      comingSoon: true,
+      count: cottonEntries.length,
+      disabled: false,
+      onClick: () => setLocation("/cotton"),
     },
   ];
 

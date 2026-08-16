@@ -899,6 +899,463 @@ export const DeleteSoybeanEntryResponse = zod.void()
 
 
 /**
+ * @summary List cotton entries
+ */
+export const ListCottonEntriesQueryParams = zod.object({
+  "search": zod.coerce.string().optional()
+})
+
+export const ListCottonEntriesResponseItem = zod.object({
+  "id": zod.number(),
+  "localId": zod.string().nullish(),
+  "crop": zod.string(),
+  "company": zod.string().nullish(),
+  "varietyName": zod.string(),
+  "herbicidePkg": zod.string().nullish(),
+  "btTraits": zod.string().nullish(),
+  "maturity": zod.string().nullish(),
+  "earlySeasonVigor": zod.number().nullish(),
+  "plantHeight": zod.string().nullish(),
+  "plantGrowthHabit": zod.number().nullish(),
+  "determinacy": zod.string().nullish(),
+  "firstFruitingBranch": zod.number().nullish(),
+  "bollSize": zod.string().nullish(),
+  "stormResistance": zod.number().nullish(),
+  "pgrSensitivity": zod.string().nullish(),
+  "ginTurnout": zod.number().nullish(),
+  "stapleLengthIn": zod.number().nullish(),
+  "stapleLength": zod.number().nullish(),
+  "fiberStrength": zod.number().nullish(),
+  "micronaire": zod.number().nullish(),
+  "fiberUniformity": zod.number().nullish(),
+  "loanValuePotential": zod.string().nullish(),
+  "bacterialBlightResistance": zod.string().nullish(),
+  "fusariumWiltTolerance": zod.string().nullish(),
+  "fusariumWiltRace4Response": zod.string().nullish(),
+  "verticilliumWiltTolerance": zod.number().nullish(),
+  "targetSpotTolerance": zod.string().nullish(),
+  "areolateMildewTolerance": zod.string().nullish(),
+  "rootKnotNematode": zod.string().nullish(),
+  "reniformNematode": zod.string().nullish(),
+  "photoPath": zod.string().nullish(),
+  "notes": zod.string().nullish(),
+  "location": zod.string().nullish(),
+  "latitude": zod.number().nullish(),
+  "longitude": zod.number().nullish(),
+  "city": zod.string().nullish(),
+  "state": zod.string().nullish(),
+  "soilTexture": zod.string().nullish(),
+  "syncStatus": zod.string().optional(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})
+export const ListCottonEntriesResponse = zod.array(ListCottonEntriesResponseItem)
+
+
+/**
+ * @summary Create a cotton entry
+ */
+export const CreateCottonEntryBody = zod.object({
+  "localId": zod.string().optional(),
+  "crop": zod.string(),
+  "company": zod.string().optional(),
+  "varietyName": zod.string(),
+  "herbicidePkg": zod.string().optional(),
+  "btTraits": zod.string().optional(),
+  "maturity": zod.string().optional(),
+  "earlySeasonVigor": zod.number().optional(),
+  "plantHeight": zod.string().optional(),
+  "plantGrowthHabit": zod.number().optional(),
+  "determinacy": zod.string().optional(),
+  "firstFruitingBranch": zod.number().optional(),
+  "bollSize": zod.string().optional(),
+  "stormResistance": zod.number().optional(),
+  "pgrSensitivity": zod.string().optional(),
+  "ginTurnout": zod.number().optional(),
+  "stapleLengthIn": zod.number().optional(),
+  "stapleLength": zod.number().optional(),
+  "fiberStrength": zod.number().optional(),
+  "micronaire": zod.number().optional(),
+  "fiberUniformity": zod.number().optional(),
+  "loanValuePotential": zod.string().optional(),
+  "bacterialBlightResistance": zod.string().optional(),
+  "fusariumWiltTolerance": zod.string().optional(),
+  "fusariumWiltRace4Response": zod.string().optional(),
+  "verticilliumWiltTolerance": zod.number().optional(),
+  "targetSpotTolerance": zod.string().optional(),
+  "areolateMildewTolerance": zod.string().optional(),
+  "rootKnotNematode": zod.string().optional(),
+  "reniformNematode": zod.string().optional(),
+  "photoPath": zod.string().optional(),
+  "notes": zod.string().optional(),
+  "location": zod.string().optional(),
+  "latitude": zod.number().optional(),
+  "longitude": zod.number().optional(),
+  "city": zod.string().optional(),
+  "state": zod.string().optional(),
+  "soilTexture": zod.string().optional()
+})
+
+export const CreateCottonEntryResponse = zod.object({
+  "id": zod.number(),
+  "localId": zod.string().nullish(),
+  "crop": zod.string(),
+  "company": zod.string().nullish(),
+  "varietyName": zod.string(),
+  "herbicidePkg": zod.string().nullish(),
+  "btTraits": zod.string().nullish(),
+  "maturity": zod.string().nullish(),
+  "earlySeasonVigor": zod.number().nullish(),
+  "plantHeight": zod.string().nullish(),
+  "plantGrowthHabit": zod.number().nullish(),
+  "determinacy": zod.string().nullish(),
+  "firstFruitingBranch": zod.number().nullish(),
+  "bollSize": zod.string().nullish(),
+  "stormResistance": zod.number().nullish(),
+  "pgrSensitivity": zod.string().nullish(),
+  "ginTurnout": zod.number().nullish(),
+  "stapleLengthIn": zod.number().nullish(),
+  "stapleLength": zod.number().nullish(),
+  "fiberStrength": zod.number().nullish(),
+  "micronaire": zod.number().nullish(),
+  "fiberUniformity": zod.number().nullish(),
+  "loanValuePotential": zod.string().nullish(),
+  "bacterialBlightResistance": zod.string().nullish(),
+  "fusariumWiltTolerance": zod.string().nullish(),
+  "fusariumWiltRace4Response": zod.string().nullish(),
+  "verticilliumWiltTolerance": zod.number().nullish(),
+  "targetSpotTolerance": zod.string().nullish(),
+  "areolateMildewTolerance": zod.string().nullish(),
+  "rootKnotNematode": zod.string().nullish(),
+  "reniformNematode": zod.string().nullish(),
+  "photoPath": zod.string().nullish(),
+  "notes": zod.string().nullish(),
+  "location": zod.string().nullish(),
+  "latitude": zod.number().nullish(),
+  "longitude": zod.number().nullish(),
+  "city": zod.string().nullish(),
+  "state": zod.string().nullish(),
+  "soilTexture": zod.string().nullish(),
+  "syncStatus": zod.string().optional(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})
+
+
+/**
+ * @summary Sync cotton entries from device
+ */
+export const SyncCottonEntriesBody = zod.object({
+  "entries": zod.array(zod.object({
+  "localId": zod.string().optional(),
+  "crop": zod.string(),
+  "company": zod.string().optional(),
+  "varietyName": zod.string(),
+  "herbicidePkg": zod.string().optional(),
+  "btTraits": zod.string().optional(),
+  "maturity": zod.string().optional(),
+  "earlySeasonVigor": zod.number().optional(),
+  "plantHeight": zod.string().optional(),
+  "plantGrowthHabit": zod.number().optional(),
+  "determinacy": zod.string().optional(),
+  "firstFruitingBranch": zod.number().optional(),
+  "bollSize": zod.string().optional(),
+  "stormResistance": zod.number().optional(),
+  "pgrSensitivity": zod.string().optional(),
+  "ginTurnout": zod.number().optional(),
+  "stapleLengthIn": zod.number().optional(),
+  "stapleLength": zod.number().optional(),
+  "fiberStrength": zod.number().optional(),
+  "micronaire": zod.number().optional(),
+  "fiberUniformity": zod.number().optional(),
+  "loanValuePotential": zod.string().optional(),
+  "bacterialBlightResistance": zod.string().optional(),
+  "fusariumWiltTolerance": zod.string().optional(),
+  "fusariumWiltRace4Response": zod.string().optional(),
+  "verticilliumWiltTolerance": zod.number().optional(),
+  "targetSpotTolerance": zod.string().optional(),
+  "areolateMildewTolerance": zod.string().optional(),
+  "rootKnotNematode": zod.string().optional(),
+  "reniformNematode": zod.string().optional(),
+  "photoPath": zod.string().optional(),
+  "notes": zod.string().optional(),
+  "location": zod.string().optional(),
+  "latitude": zod.number().optional(),
+  "longitude": zod.number().optional(),
+  "city": zod.string().optional(),
+  "state": zod.string().optional(),
+  "soilTexture": zod.string().optional()
+}))
+})
+
+export const SyncCottonEntriesResponse = zod.object({
+  "synced": zod.number(),
+  "errors": zod.number(),
+  "ids": zod.array(zod.number()).optional()
+})
+
+
+/**
+ * @summary Export all cotton entries
+ */
+export const ExportCottonEntriesResponse = zod.object({
+  "entries": zod.array(zod.object({
+  "id": zod.number(),
+  "localId": zod.string().nullish(),
+  "crop": zod.string(),
+  "company": zod.string().nullish(),
+  "varietyName": zod.string(),
+  "herbicidePkg": zod.string().nullish(),
+  "btTraits": zod.string().nullish(),
+  "maturity": zod.string().nullish(),
+  "earlySeasonVigor": zod.number().nullish(),
+  "plantHeight": zod.string().nullish(),
+  "plantGrowthHabit": zod.number().nullish(),
+  "determinacy": zod.string().nullish(),
+  "firstFruitingBranch": zod.number().nullish(),
+  "bollSize": zod.string().nullish(),
+  "stormResistance": zod.number().nullish(),
+  "pgrSensitivity": zod.string().nullish(),
+  "ginTurnout": zod.number().nullish(),
+  "stapleLengthIn": zod.number().nullish(),
+  "stapleLength": zod.number().nullish(),
+  "fiberStrength": zod.number().nullish(),
+  "micronaire": zod.number().nullish(),
+  "fiberUniformity": zod.number().nullish(),
+  "loanValuePotential": zod.string().nullish(),
+  "bacterialBlightResistance": zod.string().nullish(),
+  "fusariumWiltTolerance": zod.string().nullish(),
+  "fusariumWiltRace4Response": zod.string().nullish(),
+  "verticilliumWiltTolerance": zod.number().nullish(),
+  "targetSpotTolerance": zod.string().nullish(),
+  "areolateMildewTolerance": zod.string().nullish(),
+  "rootKnotNematode": zod.string().nullish(),
+  "reniformNematode": zod.string().nullish(),
+  "photoPath": zod.string().nullish(),
+  "notes": zod.string().nullish(),
+  "location": zod.string().nullish(),
+  "latitude": zod.number().nullish(),
+  "longitude": zod.number().nullish(),
+  "city": zod.string().nullish(),
+  "state": zod.string().nullish(),
+  "soilTexture": zod.string().nullish(),
+  "syncStatus": zod.string().optional(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})),
+  "exportedAt": zod.string()
+})
+
+
+/**
+ * @summary Import cotton entries
+ */
+export const ImportCottonEntriesBody = zod.object({
+  "entries": zod.array(zod.object({
+  "localId": zod.string().optional(),
+  "crop": zod.string(),
+  "company": zod.string().optional(),
+  "varietyName": zod.string(),
+  "herbicidePkg": zod.string().optional(),
+  "btTraits": zod.string().optional(),
+  "maturity": zod.string().optional(),
+  "earlySeasonVigor": zod.number().optional(),
+  "plantHeight": zod.string().optional(),
+  "plantGrowthHabit": zod.number().optional(),
+  "determinacy": zod.string().optional(),
+  "firstFruitingBranch": zod.number().optional(),
+  "bollSize": zod.string().optional(),
+  "stormResistance": zod.number().optional(),
+  "pgrSensitivity": zod.string().optional(),
+  "ginTurnout": zod.number().optional(),
+  "stapleLengthIn": zod.number().optional(),
+  "stapleLength": zod.number().optional(),
+  "fiberStrength": zod.number().optional(),
+  "micronaire": zod.number().optional(),
+  "fiberUniformity": zod.number().optional(),
+  "loanValuePotential": zod.string().optional(),
+  "bacterialBlightResistance": zod.string().optional(),
+  "fusariumWiltTolerance": zod.string().optional(),
+  "fusariumWiltRace4Response": zod.string().optional(),
+  "verticilliumWiltTolerance": zod.number().optional(),
+  "targetSpotTolerance": zod.string().optional(),
+  "areolateMildewTolerance": zod.string().optional(),
+  "rootKnotNematode": zod.string().optional(),
+  "reniformNematode": zod.string().optional(),
+  "photoPath": zod.string().optional(),
+  "notes": zod.string().optional(),
+  "location": zod.string().optional(),
+  "latitude": zod.number().optional(),
+  "longitude": zod.number().optional(),
+  "city": zod.string().optional(),
+  "state": zod.string().optional(),
+  "soilTexture": zod.string().optional()
+})),
+  "clearExisting": zod.boolean().optional()
+})
+
+export const ImportCottonEntriesResponse = zod.object({
+  "imported": zod.number()
+})
+
+
+/**
+ * @summary Get a cotton entry
+ */
+export const GetCottonEntryParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const GetCottonEntryResponse = zod.object({
+  "id": zod.number(),
+  "localId": zod.string().nullish(),
+  "crop": zod.string(),
+  "company": zod.string().nullish(),
+  "varietyName": zod.string(),
+  "herbicidePkg": zod.string().nullish(),
+  "btTraits": zod.string().nullish(),
+  "maturity": zod.string().nullish(),
+  "earlySeasonVigor": zod.number().nullish(),
+  "plantHeight": zod.string().nullish(),
+  "plantGrowthHabit": zod.number().nullish(),
+  "determinacy": zod.string().nullish(),
+  "firstFruitingBranch": zod.number().nullish(),
+  "bollSize": zod.string().nullish(),
+  "stormResistance": zod.number().nullish(),
+  "pgrSensitivity": zod.string().nullish(),
+  "ginTurnout": zod.number().nullish(),
+  "stapleLengthIn": zod.number().nullish(),
+  "stapleLength": zod.number().nullish(),
+  "fiberStrength": zod.number().nullish(),
+  "micronaire": zod.number().nullish(),
+  "fiberUniformity": zod.number().nullish(),
+  "loanValuePotential": zod.string().nullish(),
+  "bacterialBlightResistance": zod.string().nullish(),
+  "fusariumWiltTolerance": zod.string().nullish(),
+  "fusariumWiltRace4Response": zod.string().nullish(),
+  "verticilliumWiltTolerance": zod.number().nullish(),
+  "targetSpotTolerance": zod.string().nullish(),
+  "areolateMildewTolerance": zod.string().nullish(),
+  "rootKnotNematode": zod.string().nullish(),
+  "reniformNematode": zod.string().nullish(),
+  "photoPath": zod.string().nullish(),
+  "notes": zod.string().nullish(),
+  "location": zod.string().nullish(),
+  "latitude": zod.number().nullish(),
+  "longitude": zod.number().nullish(),
+  "city": zod.string().nullish(),
+  "state": zod.string().nullish(),
+  "soilTexture": zod.string().nullish(),
+  "syncStatus": zod.string().optional(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})
+
+
+/**
+ * @summary Update a cotton entry
+ */
+export const UpdateCottonEntryParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const UpdateCottonEntryBody = zod.object({
+  "company": zod.string().optional(),
+  "varietyName": zod.string().optional(),
+  "herbicidePkg": zod.string().optional(),
+  "btTraits": zod.string().optional(),
+  "maturity": zod.string().optional(),
+  "earlySeasonVigor": zod.number().optional(),
+  "plantHeight": zod.string().optional(),
+  "plantGrowthHabit": zod.number().optional(),
+  "determinacy": zod.string().optional(),
+  "firstFruitingBranch": zod.number().optional(),
+  "bollSize": zod.string().optional(),
+  "stormResistance": zod.number().optional(),
+  "pgrSensitivity": zod.string().optional(),
+  "ginTurnout": zod.number().optional(),
+  "stapleLengthIn": zod.number().optional(),
+  "stapleLength": zod.number().optional(),
+  "fiberStrength": zod.number().optional(),
+  "micronaire": zod.number().optional(),
+  "fiberUniformity": zod.number().optional(),
+  "loanValuePotential": zod.string().optional(),
+  "bacterialBlightResistance": zod.string().optional(),
+  "fusariumWiltTolerance": zod.string().optional(),
+  "fusariumWiltRace4Response": zod.string().optional(),
+  "verticilliumWiltTolerance": zod.number().optional(),
+  "targetSpotTolerance": zod.string().optional(),
+  "areolateMildewTolerance": zod.string().optional(),
+  "rootKnotNematode": zod.string().optional(),
+  "reniformNematode": zod.string().optional(),
+  "photoPath": zod.string().optional(),
+  "notes": zod.string().optional(),
+  "location": zod.string().optional(),
+  "latitude": zod.number().optional(),
+  "longitude": zod.number().optional(),
+  "city": zod.string().optional(),
+  "state": zod.string().optional(),
+  "soilTexture": zod.string().optional(),
+  "syncStatus": zod.string().optional()
+})
+
+export const UpdateCottonEntryResponse = zod.object({
+  "id": zod.number(),
+  "localId": zod.string().nullish(),
+  "crop": zod.string(),
+  "company": zod.string().nullish(),
+  "varietyName": zod.string(),
+  "herbicidePkg": zod.string().nullish(),
+  "btTraits": zod.string().nullish(),
+  "maturity": zod.string().nullish(),
+  "earlySeasonVigor": zod.number().nullish(),
+  "plantHeight": zod.string().nullish(),
+  "plantGrowthHabit": zod.number().nullish(),
+  "determinacy": zod.string().nullish(),
+  "firstFruitingBranch": zod.number().nullish(),
+  "bollSize": zod.string().nullish(),
+  "stormResistance": zod.number().nullish(),
+  "pgrSensitivity": zod.string().nullish(),
+  "ginTurnout": zod.number().nullish(),
+  "stapleLengthIn": zod.number().nullish(),
+  "stapleLength": zod.number().nullish(),
+  "fiberStrength": zod.number().nullish(),
+  "micronaire": zod.number().nullish(),
+  "fiberUniformity": zod.number().nullish(),
+  "loanValuePotential": zod.string().nullish(),
+  "bacterialBlightResistance": zod.string().nullish(),
+  "fusariumWiltTolerance": zod.string().nullish(),
+  "fusariumWiltRace4Response": zod.string().nullish(),
+  "verticilliumWiltTolerance": zod.number().nullish(),
+  "targetSpotTolerance": zod.string().nullish(),
+  "areolateMildewTolerance": zod.string().nullish(),
+  "rootKnotNematode": zod.string().nullish(),
+  "reniformNematode": zod.string().nullish(),
+  "photoPath": zod.string().nullish(),
+  "notes": zod.string().nullish(),
+  "location": zod.string().nullish(),
+  "latitude": zod.number().nullish(),
+  "longitude": zod.number().nullish(),
+  "city": zod.string().nullish(),
+  "state": zod.string().nullish(),
+  "soilTexture": zod.string().nullish(),
+  "syncStatus": zod.string().optional(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})
+
+
+/**
+ * @summary Delete a cotton entry
+ */
+export const DeleteCottonEntryParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const DeleteCottonEntryResponse = zod.void()
+
+
+/**
  * @summary Request a presigned upload URL for a photo
  */
 export const RequestUploadUrlBody = zod.object({

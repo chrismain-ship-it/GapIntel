@@ -23,11 +23,18 @@ import type {
   CornEntry,
   CornEntryInput,
   CornEntryUpdate,
+  CottonEntry,
+  CottonEntryInput,
+  CottonEntryUpdate,
+  CottonExportData,
+  CottonImportInput,
+  CottonSyncInput,
   ExportData,
   HealthStatus,
   ImportInput,
   ImportResult,
   ListCornEntriesParams,
+  ListCottonEntriesParams,
   ListSoybeanEntriesParams,
   PinInput,
   PinResult,
@@ -1404,6 +1411,600 @@ export const useDeleteSoybeanEntry = <TError = ErrorType<void>,
         TContext
       > => {
       return useMutation(getDeleteSoybeanEntryMutationOptions(options));
+    }
+
+export const getListCottonEntriesUrl = (params?: ListCottonEntriesParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/cotton-entries?${stringifiedParams}` : `/api/cotton-entries`
+}
+
+/**
+ * @summary List cotton entries
+ */
+export const listCottonEntries = async (params?: ListCottonEntriesParams, options?: Parameters<typeof customFetch>[1]): Promise<CottonEntry[]> => {
+
+  return customFetch<CottonEntry[]>(getListCottonEntriesUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListCottonEntriesQueryKey = (params?: ListCottonEntriesParams,) => {
+    return [
+    `/api/cotton-entries`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListCottonEntriesQueryOptions = <TData = Awaited<ReturnType<typeof listCottonEntries>>, TError = ErrorType<unknown>>(params?: ListCottonEntriesParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listCottonEntries>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListCottonEntriesQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listCottonEntries>>> = ({ signal }) => listCottonEntries(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listCottonEntries>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListCottonEntriesQueryResult = NonNullable<Awaited<ReturnType<typeof listCottonEntries>>>
+export type ListCottonEntriesQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary List cotton entries
+ */
+
+export function useListCottonEntries<TData = Awaited<ReturnType<typeof listCottonEntries>>, TError = ErrorType<unknown>>(
+ params?: ListCottonEntriesParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listCottonEntries>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListCottonEntriesQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateCottonEntryUrl = () => {
+
+
+
+
+  return `/api/cotton-entries`
+}
+
+/**
+ * @summary Create a cotton entry
+ */
+export const createCottonEntry = async (cottonEntryInput: CottonEntryInput, options?: Parameters<typeof customFetch>[1]): Promise<CottonEntry> => {
+
+  return customFetch<CottonEntry>(getCreateCottonEntryUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(cottonEntryInput)
+  }
+);}
+
+
+
+
+
+export const getCreateCottonEntryMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createCottonEntry>>, TError,{data: BodyType<CottonEntryInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createCottonEntry>>, TError,{data: BodyType<CottonEntryInput>}, TContext> => {
+
+const mutationKey = ['createCottonEntry'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createCottonEntry>>, {data: BodyType<CottonEntryInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createCottonEntry(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateCottonEntryMutationResult = NonNullable<Awaited<ReturnType<typeof createCottonEntry>>>
+    export type CreateCottonEntryMutationBody = BodyType<CottonEntryInput>
+    export type CreateCottonEntryMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Create a cotton entry
+ */
+export const useCreateCottonEntry = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createCottonEntry>>, TError,{data: BodyType<CottonEntryInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createCottonEntry>>,
+        TError,
+        {data: BodyType<CottonEntryInput>},
+        TContext
+      > => {
+      return useMutation(getCreateCottonEntryMutationOptions(options));
+    }
+
+export const getSyncCottonEntriesUrl = () => {
+
+
+
+
+  return `/api/cotton-entries/sync`
+}
+
+/**
+ * @summary Sync cotton entries from device
+ */
+export const syncCottonEntries = async (cottonSyncInput: CottonSyncInput, options?: Parameters<typeof customFetch>[1]): Promise<SyncResult> => {
+
+  return customFetch<SyncResult>(getSyncCottonEntriesUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(cottonSyncInput)
+  }
+);}
+
+
+
+
+
+export const getSyncCottonEntriesMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof syncCottonEntries>>, TError,{data: BodyType<CottonSyncInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof syncCottonEntries>>, TError,{data: BodyType<CottonSyncInput>}, TContext> => {
+
+const mutationKey = ['syncCottonEntries'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof syncCottonEntries>>, {data: BodyType<CottonSyncInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  syncCottonEntries(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SyncCottonEntriesMutationResult = NonNullable<Awaited<ReturnType<typeof syncCottonEntries>>>
+    export type SyncCottonEntriesMutationBody = BodyType<CottonSyncInput>
+    export type SyncCottonEntriesMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Sync cotton entries from device
+ */
+export const useSyncCottonEntries = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof syncCottonEntries>>, TError,{data: BodyType<CottonSyncInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof syncCottonEntries>>,
+        TError,
+        {data: BodyType<CottonSyncInput>},
+        TContext
+      > => {
+      return useMutation(getSyncCottonEntriesMutationOptions(options));
+    }
+
+export const getExportCottonEntriesUrl = () => {
+
+
+
+
+  return `/api/cotton-entries/export`
+}
+
+/**
+ * @summary Export all cotton entries
+ */
+export const exportCottonEntries = async ( options?: Parameters<typeof customFetch>[1]): Promise<CottonExportData> => {
+
+  return customFetch<CottonExportData>(getExportCottonEntriesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getExportCottonEntriesQueryKey = () => {
+    return [
+    `/api/cotton-entries/export`
+    ] as const;
+    }
+
+
+export const getExportCottonEntriesQueryOptions = <TData = Awaited<ReturnType<typeof exportCottonEntries>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof exportCottonEntries>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getExportCottonEntriesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof exportCottonEntries>>> = ({ signal }) => exportCottonEntries({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof exportCottonEntries>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ExportCottonEntriesQueryResult = NonNullable<Awaited<ReturnType<typeof exportCottonEntries>>>
+export type ExportCottonEntriesQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Export all cotton entries
+ */
+
+export function useExportCottonEntries<TData = Awaited<ReturnType<typeof exportCottonEntries>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof exportCottonEntries>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getExportCottonEntriesQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getImportCottonEntriesUrl = () => {
+
+
+
+
+  return `/api/cotton-entries/import`
+}
+
+/**
+ * @summary Import cotton entries
+ */
+export const importCottonEntries = async (cottonImportInput: CottonImportInput, options?: Parameters<typeof customFetch>[1]): Promise<ImportResult> => {
+
+  return customFetch<ImportResult>(getImportCottonEntriesUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(cottonImportInput)
+  }
+);}
+
+
+
+
+
+export const getImportCottonEntriesMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof importCottonEntries>>, TError,{data: BodyType<CottonImportInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof importCottonEntries>>, TError,{data: BodyType<CottonImportInput>}, TContext> => {
+
+const mutationKey = ['importCottonEntries'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof importCottonEntries>>, {data: BodyType<CottonImportInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  importCottonEntries(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ImportCottonEntriesMutationResult = NonNullable<Awaited<ReturnType<typeof importCottonEntries>>>
+    export type ImportCottonEntriesMutationBody = BodyType<CottonImportInput>
+    export type ImportCottonEntriesMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Import cotton entries
+ */
+export const useImportCottonEntries = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof importCottonEntries>>, TError,{data: BodyType<CottonImportInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof importCottonEntries>>,
+        TError,
+        {data: BodyType<CottonImportInput>},
+        TContext
+      > => {
+      return useMutation(getImportCottonEntriesMutationOptions(options));
+    }
+
+export const getGetCottonEntryUrl = (id: number,) => {
+
+
+
+
+  return `/api/cotton-entries/${id}`
+}
+
+/**
+ * @summary Get a cotton entry
+ */
+export const getCottonEntry = async (id: number, options?: Parameters<typeof customFetch>[1]): Promise<CottonEntry> => {
+
+  return customFetch<CottonEntry>(getGetCottonEntryUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetCottonEntryQueryKey = (id: number,) => {
+    return [
+    `/api/cotton-entries/${id}`
+    ] as const;
+    }
+
+
+export const getGetCottonEntryQueryOptions = <TData = Awaited<ReturnType<typeof getCottonEntry>>, TError = ErrorType<void>>(id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getCottonEntry>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetCottonEntryQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getCottonEntry>>> = ({ signal }) => getCottonEntry(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCottonEntry>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetCottonEntryQueryResult = NonNullable<Awaited<ReturnType<typeof getCottonEntry>>>
+export type GetCottonEntryQueryError = ErrorType<void>
+
+
+/**
+ * @summary Get a cotton entry
+ */
+
+export function useGetCottonEntry<TData = Awaited<ReturnType<typeof getCottonEntry>>, TError = ErrorType<void>>(
+ id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getCottonEntry>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetCottonEntryQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUpdateCottonEntryUrl = (id: number,) => {
+
+
+
+
+  return `/api/cotton-entries/${id}`
+}
+
+/**
+ * @summary Update a cotton entry
+ */
+export const updateCottonEntry = async (id: number,
+    cottonEntryUpdate: CottonEntryUpdate, options?: Parameters<typeof customFetch>[1]): Promise<CottonEntry> => {
+
+  return customFetch<CottonEntry>(getUpdateCottonEntryUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(cottonEntryUpdate)
+  }
+);}
+
+
+
+
+
+export const getUpdateCottonEntryMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateCottonEntry>>, TError,{id: number;data: BodyType<CottonEntryUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateCottonEntry>>, TError,{id: number;data: BodyType<CottonEntryUpdate>}, TContext> => {
+
+const mutationKey = ['updateCottonEntry'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateCottonEntry>>, {id: number;data: BodyType<CottonEntryUpdate>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateCottonEntry(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateCottonEntryMutationResult = NonNullable<Awaited<ReturnType<typeof updateCottonEntry>>>
+    export type UpdateCottonEntryMutationBody = BodyType<CottonEntryUpdate>
+    export type UpdateCottonEntryMutationError = ErrorType<void>
+
+    /**
+ * @summary Update a cotton entry
+ */
+export const useUpdateCottonEntry = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateCottonEntry>>, TError,{id: number;data: BodyType<CottonEntryUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateCottonEntry>>,
+        TError,
+        {id: number;data: BodyType<CottonEntryUpdate>},
+        TContext
+      > => {
+      return useMutation(getUpdateCottonEntryMutationOptions(options));
+    }
+
+export const getDeleteCottonEntryUrl = (id: number,) => {
+
+
+
+
+  return `/api/cotton-entries/${id}`
+}
+
+/**
+ * @summary Delete a cotton entry
+ */
+export const deleteCottonEntry = async (id: number, options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+
+  return customFetch<void>(getDeleteCottonEntryUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteCottonEntryMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteCottonEntry>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteCottonEntry>>, TError,{id: number}, TContext> => {
+
+const mutationKey = ['deleteCottonEntry'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteCottonEntry>>, {id: number}> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteCottonEntry(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteCottonEntryMutationResult = NonNullable<Awaited<ReturnType<typeof deleteCottonEntry>>>
+
+    export type DeleteCottonEntryMutationError = ErrorType<void>
+
+    /**
+ * @summary Delete a cotton entry
+ */
+export const useDeleteCottonEntry = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteCottonEntry>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof deleteCottonEntry>>,
+        TError,
+        {id: number},
+        TContext
+      > => {
+      return useMutation(getDeleteCottonEntryMutationOptions(options));
     }
 
 export const getRequestUploadUrlUrl = () => {

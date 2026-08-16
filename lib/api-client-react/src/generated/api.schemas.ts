@@ -359,6 +359,182 @@ export interface SoybeanImportInput {
   clearExisting?: boolean;
 }
 
+export interface CottonEntry {
+  id: number;
+  /** @nullable */
+  localId?: string | null;
+  crop: string;
+  /** @nullable */
+  company?: string | null;
+  varietyName: string;
+  /** @nullable */
+  herbicidePkg?: string | null;
+  /** @nullable */
+  btTraits?: string | null;
+  /** @nullable */
+  maturity?: string | null;
+  /** @nullable */
+  earlySeasonVigor?: number | null;
+  /** @nullable */
+  plantHeight?: string | null;
+  /** @nullable */
+  plantGrowthHabit?: number | null;
+  /** @nullable */
+  determinacy?: string | null;
+  /** @nullable */
+  firstFruitingBranch?: number | null;
+  /** @nullable */
+  bollSize?: string | null;
+  /** @nullable */
+  stormResistance?: number | null;
+  /** @nullable */
+  pgrSensitivity?: string | null;
+  /** @nullable */
+  ginTurnout?: number | null;
+  /** @nullable */
+  stapleLengthIn?: number | null;
+  /** @nullable */
+  stapleLength?: number | null;
+  /** @nullable */
+  fiberStrength?: number | null;
+  /** @nullable */
+  micronaire?: number | null;
+  /** @nullable */
+  fiberUniformity?: number | null;
+  /** @nullable */
+  loanValuePotential?: string | null;
+  /** @nullable */
+  bacterialBlightResistance?: string | null;
+  /** @nullable */
+  fusariumWiltTolerance?: string | null;
+  /** @nullable */
+  fusariumWiltRace4Response?: string | null;
+  /** @nullable */
+  verticilliumWiltTolerance?: number | null;
+  /** @nullable */
+  targetSpotTolerance?: string | null;
+  /** @nullable */
+  areolateMildewTolerance?: string | null;
+  /** @nullable */
+  rootKnotNematode?: string | null;
+  /** @nullable */
+  reniformNematode?: string | null;
+  /** @nullable */
+  photoPath?: string | null;
+  /** @nullable */
+  notes?: string | null;
+  /** @nullable */
+  location?: string | null;
+  /** @nullable */
+  latitude?: number | null;
+  /** @nullable */
+  longitude?: number | null;
+  /** @nullable */
+  city?: string | null;
+  /** @nullable */
+  state?: string | null;
+  /** @nullable */
+  soilTexture?: string | null;
+  syncStatus?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CottonEntryInput {
+  localId?: string;
+  crop: string;
+  company?: string;
+  varietyName: string;
+  herbicidePkg?: string;
+  btTraits?: string;
+  maturity?: string;
+  earlySeasonVigor?: number;
+  plantHeight?: string;
+  plantGrowthHabit?: number;
+  determinacy?: string;
+  firstFruitingBranch?: number;
+  bollSize?: string;
+  stormResistance?: number;
+  pgrSensitivity?: string;
+  ginTurnout?: number;
+  stapleLengthIn?: number;
+  stapleLength?: number;
+  fiberStrength?: number;
+  micronaire?: number;
+  fiberUniformity?: number;
+  loanValuePotential?: string;
+  bacterialBlightResistance?: string;
+  fusariumWiltTolerance?: string;
+  fusariumWiltRace4Response?: string;
+  verticilliumWiltTolerance?: number;
+  targetSpotTolerance?: string;
+  areolateMildewTolerance?: string;
+  rootKnotNematode?: string;
+  reniformNematode?: string;
+  photoPath?: string;
+  notes?: string;
+  location?: string;
+  latitude?: number;
+  longitude?: number;
+  city?: string;
+  state?: string;
+  soilTexture?: string;
+}
+
+export interface CottonEntryUpdate {
+  company?: string;
+  varietyName?: string;
+  herbicidePkg?: string;
+  btTraits?: string;
+  maturity?: string;
+  earlySeasonVigor?: number;
+  plantHeight?: string;
+  plantGrowthHabit?: number;
+  determinacy?: string;
+  firstFruitingBranch?: number;
+  bollSize?: string;
+  stormResistance?: number;
+  pgrSensitivity?: string;
+  ginTurnout?: number;
+  stapleLengthIn?: number;
+  stapleLength?: number;
+  fiberStrength?: number;
+  micronaire?: number;
+  fiberUniformity?: number;
+  loanValuePotential?: string;
+  bacterialBlightResistance?: string;
+  fusariumWiltTolerance?: string;
+  fusariumWiltRace4Response?: string;
+  verticilliumWiltTolerance?: number;
+  targetSpotTolerance?: string;
+  areolateMildewTolerance?: string;
+  rootKnotNematode?: string;
+  reniformNematode?: string;
+  photoPath?: string;
+  notes?: string;
+  location?: string;
+  latitude?: number;
+  longitude?: number;
+  city?: string;
+  state?: string;
+  soilTexture?: string;
+  syncStatus?: string;
+}
+
+export interface CottonSyncInput {
+  entries: CottonEntryInput[];
+}
+
+export interface CottonExportData {
+  entries: CottonEntry[];
+  exportedAt: string;
+}
+
+export interface CottonImportInput {
+  entries: CottonEntryInput[];
+  clearExisting?: boolean;
+}
+
 export interface RequestUploadUrlInput {
   name: string;
   size: number;
@@ -376,6 +552,10 @@ crop?: string;
 };
 
 export type ListSoybeanEntriesParams = {
+search?: string;
+};
+
+export type ListCottonEntriesParams = {
 search?: string;
 };
 

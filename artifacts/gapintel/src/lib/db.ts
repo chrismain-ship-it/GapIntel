@@ -87,6 +87,52 @@ export type SoybeanEntryLocal = {
   updatedAt: string;
 };
 
+// ─── Cotton ───────────────────────────────────────────────────────────────────
+export type CottonEntryLocal = {
+  localId: string;
+  crop: string;
+  company?: string | null;
+  varietyName: string;
+  herbicidePkg?: string | null;
+  btTraits?: string | null;
+  maturity?: string | null;
+  earlySeasonVigor?: number | null;
+  plantHeight?: string | null;
+  plantGrowthHabit?: number | null;
+  determinacy?: string | null;
+  firstFruitingBranch?: number | null;
+  bollSize?: string | null;
+  stormResistance?: number | null;
+  pgrSensitivity?: string | null;
+  ginTurnout?: number | null;
+  stapleLengthIn?: number | null;
+  stapleLength?: number | null;
+  fiberStrength?: number | null;
+  micronaire?: number | null;
+  fiberUniformity?: number | null;
+  loanValuePotential?: string | null;
+  bacterialBlightResistance?: string | null;
+  fusariumWiltTolerance?: string | null;
+  fusariumWiltRace4Response?: string | null;
+  verticilliumWiltTolerance?: number | null;
+  targetSpotTolerance?: string | null;
+  areolateMildewTolerance?: string | null;
+  rootKnotNematode?: string | null;
+  reniformNematode?: string | null;
+  photoPath?: string | null;
+  notes?: string | null;
+  location?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  city?: string | null;
+  state?: string | null;
+  soilTexture?: string | null;
+  syncStatus: "pending" | "synced" | "error";
+  serverId: number | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
 // ─── IDB Schema ───────────────────────────────────────────────────────────────
 interface GapIntelDB extends DBSchema {
   cornEntries: {
@@ -99,13 +145,18 @@ interface GapIntelDB extends DBSchema {
     value: SoybeanEntryLocal;
     indexes: { 'by-syncStatus': string; 'by-createdAt': string };
   };
+  cottonEntries: {
+    key: string;
+    value: CottonEntryLocal;
+    indexes: { 'by-syncStatus': string; 'by-createdAt': string };
+  };
 }
 
 let dbPromise: Promise<IDBPDatabase<GapIntelDB>> | null = null;
 
 async function getDB() {
   if (!dbPromise) {
-    dbPromise = openDB<GapIntelDB>('GapIntelDB', 2, {
+    dbPromise = openDB<GapIntelDB>('GapIntelDB', 3, {
       upgrade(db, oldVersion) {
         if (oldVersion < 1) {
           if (!db.objectStoreNames.contains('cornEntries')) {
@@ -117,6 +168,13 @@ async function getDB() {
         if (oldVersion < 2) {
           if (!db.objectStoreNames.contains('soybeanEntries')) {
             const store = db.createObjectStore('soybeanEntries', { keyPath: 'localId' });
+            store.createIndex('by-syncStatus', 'syncStatus');
+            store.createIndex('by-createdAt', 'createdAt');
+          }
+        }
+        if (oldVersion < 3) {
+          if (!db.objectStoreNames.contains('cottonEntries')) {
+            const store = db.createObjectStore('cottonEntries', { keyPath: 'localId' });
             store.createIndex('by-syncStatus', 'syncStatus');
             store.createIndex('by-createdAt', 'createdAt');
           }
@@ -232,5 +290,59 @@ export async function importSoybeanEntriesBulk(entries: SoybeanEntryLocal[]): Pr
   const db = await getDB();
   const tx = db.transaction('soybeanEntries', 'readwrite');
   for (const entry of entries) await tx.objectStore('soybeanEntries').put(entry);
+  await tx.done;
+}
+
+// ─── Cotton CRUD ──────────────────────────────────────────────────────────────
+export async function getAllCottonEntries(): Promise<CottonEntryLocal[]> {
+  const db = await getDB();
+  const tx = db.transaction('cottonEntries', 'readonly');
+  const index = tx.objectStore('cottonEntries').index('by-createdAt');
+  let cursor = await index.openCursor(null, 'prev');
+  const entries: CottonEntryLocal[] = [];
+  while (cursor) { entries.push(cursor.value); cursor = await cursor.continue(); }
+  return entries;
+}
+
+export async function getCottonEntry(localId: string): Promise<CottonEntryLocal | undefined> {
+  const db = await getDB();
+  return db.get('cottonEntries', localId);
+}
+
+export async function saveCottonEntry(entry: CottonEntryLocal): Promise<string> {
+  const db = await getDB();
+  await db.put('cottonEntries', entry);
+  return entry.localId;
+}
+
+export async function deleteCottonEntry(localId: string): Promise<void> {
+  const db = await getDB();
+  await db.delete('cottonEntries', localId);
+}
+
+export async function getPendingCottonEntries(): Promise<CottonEntryLocal[]> {
+  const db = await getDB();
+  const tx = db.transaction('cottonEntries', 'readonly');
+  return tx.objectStore('cottonEntries').index('by-syncStatus').getAll('pending');
+}
+
+export async function markCottonAsSynced(localId: string, serverId: number): Promise<void> {
+  const db = await getDB();
+  const entry = await db.get('cottonEntries', localId);
+  if (entry) {
+    entry.syncStatus = 'synced'; entry.serverId = serverId; entry.updatedAt = new Date().toISOString();
+    await db.put('cottonEntries', entry);
+  }
+}
+
+export async function clearCottonLocalData(): Promise<void> {
+  const db = await getDB();
+  await db.clear('cottonEntries');
+}
+
+export async function importCottonEntriesBulk(entries: CottonEntryLocal[]): Promise<void> {
+  const db = await getDB();
+  const tx = db.transaction('cottonEntries', 'readwrite');
+  for (const entry of entries) await tx.objectStore('cottonEntries').put(entry);
   await tx.done;
 }

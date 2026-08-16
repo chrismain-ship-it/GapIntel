@@ -355,6 +355,155 @@ paths:
         "404":
           description: Not found
 
+  /cotton-entries:
+    get:
+      operationId: listCottonEntries
+      tags: [cotton]
+      summary: List cotton entries
+      parameters:
+        - name: search
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of cotton entries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CottonEntry"
+    post:
+      operationId: createCottonEntry
+      tags: [cotton]
+      summary: Create a cotton entry
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CottonEntryInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CottonEntry"
+
+  /cotton-entries/sync:
+    post:
+      operationId: syncCottonEntries
+      tags: [cotton]
+      summary: Sync cotton entries from device
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CottonSyncInput"
+      responses:
+        "200":
+          description: Sync result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SyncResult"
+
+  /cotton-entries/export:
+    get:
+      operationId: exportCottonEntries
+      tags: [cotton]
+      summary: Export all cotton entries
+      responses:
+        "200":
+          description: Export data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CottonExportData"
+
+  /cotton-entries/import:
+    post:
+      operationId: importCottonEntries
+      tags: [cotton]
+      summary: Import cotton entries
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CottonImportInput"
+      responses:
+        "200":
+          description: Import result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImportResult"
+
+  /cotton-entries/{id}:
+    get:
+      operationId: getCottonEntry
+      tags: [cotton]
+      summary: Get a cotton entry
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: number
+      responses:
+        "200":
+          description: Cotton entry
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CottonEntry"
+        "404":
+          description: Not found
+    patch:
+      operationId: updateCottonEntry
+      tags: [cotton]
+      summary: Update a cotton entry
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CottonEntryUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CottonEntry"
+        "404":
+          description: Not found
+    delete:
+      operationId: deleteCottonEntry
+      tags: [cotton]
+      summary: Delete a cotton entry
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: number
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+
   /storage/uploads/request-url:
     post:
       operationId: requestUploadUrl
@@ -959,6 +1108,285 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/SoybeanEntryInput"
+        clearExisting:
+          type: boolean
+
+    CottonEntry:
+      type: object
+      required: [id, varietyName, crop, createdAt, updatedAt]
+      properties:
+        id:
+          type: number
+        localId:
+          type: ["string", "null"]
+        crop:
+          type: string
+        company:
+          type: ["string", "null"]
+        varietyName:
+          type: string
+        herbicidePkg:
+          type: ["string", "null"]
+        btTraits:
+          type: ["string", "null"]
+        maturity:
+          type: ["string", "null"]
+        earlySeasonVigor:
+          type: ["integer", "null"]
+        plantHeight:
+          type: ["string", "null"]
+        plantGrowthHabit:
+          type: ["integer", "null"]
+        determinacy:
+          type: ["string", "null"]
+        firstFruitingBranch:
+          type: ["integer", "null"]
+        bollSize:
+          type: ["string", "null"]
+        stormResistance:
+          type: ["integer", "null"]
+        pgrSensitivity:
+          type: ["string", "null"]
+        ginTurnout:
+          type: ["number", "null"]
+        stapleLengthIn:
+          type: ["number", "null"]
+        stapleLength:
+          type: ["number", "null"]
+        fiberStrength:
+          type: ["number", "null"]
+        micronaire:
+          type: ["number", "null"]
+        fiberUniformity:
+          type: ["number", "null"]
+        loanValuePotential:
+          type: ["string", "null"]
+        bacterialBlightResistance:
+          type: ["string", "null"]
+        fusariumWiltTolerance:
+          type: ["string", "null"]
+        fusariumWiltRace4Response:
+          type: ["string", "null"]
+        verticilliumWiltTolerance:
+          type: ["integer", "null"]
+        targetSpotTolerance:
+          type: ["string", "null"]
+        areolateMildewTolerance:
+          type: ["string", "null"]
+        rootKnotNematode:
+          type: ["string", "null"]
+        reniformNematode:
+          type: ["string", "null"]
+        photoPath:
+          type: ["string", "null"]
+        notes:
+          type: ["string", "null"]
+        location:
+          type: ["string", "null"]
+        latitude:
+          type: ["number", "null"]
+        longitude:
+          type: ["number", "null"]
+        city:
+          type: ["string", "null"]
+        state:
+          type: ["string", "null"]
+        soilTexture:
+          type: ["string", "null"]
+        syncStatus:
+          type: string
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+
+    CottonEntryInput:
+      type: object
+      required: [varietyName, crop]
+      properties:
+        localId:
+          type: string
+        crop:
+          type: string
+        company:
+          type: string
+        varietyName:
+          type: string
+        herbicidePkg:
+          type: string
+        btTraits:
+          type: string
+        maturity:
+          type: string
+        earlySeasonVigor:
+          type: number
+        plantHeight:
+          type: string
+        plantGrowthHabit:
+          type: number
+        determinacy:
+          type: string
+        firstFruitingBranch:
+          type: number
+        bollSize:
+          type: string
+        stormResistance:
+          type: number
+        pgrSensitivity:
+          type: string
+        ginTurnout:
+          type: number
+        stapleLengthIn:
+          type: number
+        stapleLength:
+          type: number
+        fiberStrength:
+          type: number
+        micronaire:
+          type: number
+        fiberUniformity:
+          type: number
+        loanValuePotential:
+          type: string
+        bacterialBlightResistance:
+          type: string
+        fusariumWiltTolerance:
+          type: string
+        fusariumWiltRace4Response:
+          type: string
+        verticilliumWiltTolerance:
+          type: number
+        targetSpotTolerance:
+          type: string
+        areolateMildewTolerance:
+          type: string
+        rootKnotNematode:
+          type: string
+        reniformNematode:
+          type: string
+        photoPath:
+          type: string
+        notes:
+          type: string
+        location:
+          type: string
+        latitude:
+          type: number
+        longitude:
+          type: number
+        city:
+          type: string
+        state:
+          type: string
+        soilTexture:
+          type: string
+
+    CottonEntryUpdate:
+      type: object
+      properties:
+        company:
+          type: string
+        varietyName:
+          type: string
+        herbicidePkg:
+          type: string
+        btTraits:
+          type: string
+        maturity:
+          type: string
+        earlySeasonVigor:
+          type: number
+        plantHeight:
+          type: string
+        plantGrowthHabit:
+          type: number
+        determinacy:
+          type: string
+        firstFruitingBranch:
+          type: number
+        bollSize:
+          type: string
+        stormResistance:
+          type: number
+        pgrSensitivity:
+          type: string
+        ginTurnout:
+          type: number
+        stapleLengthIn:
+          type: number
+        stapleLength:
+          type: number
+        fiberStrength:
+          type: number
+        micronaire:
+          type: number
+        fiberUniformity:
+          type: number
+        loanValuePotential:
+          type: string
+        bacterialBlightResistance:
+          type: string
+        fusariumWiltTolerance:
+          type: string
+        fusariumWiltRace4Response:
+          type: string
+        verticilliumWiltTolerance:
+          type: number
+        targetSpotTolerance:
+          type: string
+        areolateMildewTolerance:
+          type: string
+        rootKnotNematode:
+          type: string
+        reniformNematode:
+          type: string
+        photoPath:
+          type: string
+        notes:
+          type: string
+        location:
+          type: string
+        latitude:
+          type: number
+        longitude:
+          type: number
+        city:
+          type: string
+        state:
+          type: string
+        soilTexture:
+          type: string
+        syncStatus:
+          type: string
+
+    CottonSyncInput:
+      type: object
+      required: [entries]
+      properties:
+        entries:
+          type: array
+          items:
+            $ref: "#/components/schemas/CottonEntryInput"
+
+    CottonExportData:
+      type: object
+      required: [entries, exportedAt]
+      properties:
+        entries:
+          type: array
+          items:
+            $ref: "#/components/schemas/CottonEntry"
+        exportedAt:
+          type: string
+
+    CottonImportInput:
+      type: object
+      required: [entries]
+      properties:
+        entries:
+          type: array
+          items:
+            $ref: "#/components/schemas/CottonEntryInput"
         clearExisting:
           type: boolean
 

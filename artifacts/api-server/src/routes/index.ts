@@ -4,6 +4,7 @@ import authRouter from "./auth";
 import cornRouter from "./corn";
 import soybeanRouter from "./soybean";
 import geoRouter from "./geo";
+import cottonRouter from "./cotton";
 import storageRouter from "./storage";
 
 const router: IRouter = Router();
@@ -13,6 +14,7 @@ router.use(authRouter);
 router.use(cornRouter);
 router.use(soybeanRouter);
 router.use(geoRouter);
+router.use(cottonRouter);
 router.use(storageRouter);
 
 export default router;
