@@ -44,15 +44,13 @@ router.get("/geo/soil", async (req, res): Promise<void> => {
   // WKT uses lon lat order
   const wkt = `point(${lng} ${lat})`;
 
-  // Surface horizon (hzdept_r = 0) texture, dominant component first
+  // Surface horizon texture from chtexturegrp.texdesc (no txttbl join needed)
   const query = `
-SELECT TOP 1 t.texdesc AS texture
+SELECT TOP 1 ctg.texdesc AS texture
 FROM mapunit mu
 INNER JOIN component c ON mu.mukey = c.mukey AND c.majcompflag = 'Yes'
 INNER JOIN chorizon ch ON c.cokey = ch.cokey
 INNER JOIN chtexturegrp ctg ON ch.chkey = ctg.chkey AND ctg.rvindicator = 'Yes'
-INNER JOIN chtexture ct ON ctg.chtgkey = ct.chtgkey
-INNER JOIN txttbl t ON ct.texture = t.texture
 WHERE mu.mukey IN (
   SELECT * FROM SDA_Get_Mukey_from_intersection_with_WktWgs84('${wkt}')
 )
