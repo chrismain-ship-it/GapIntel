@@ -11,7 +11,6 @@ import {
   Router as WouterRouter,
 } from 'wouter';
 
-import { ThemeProvider } from '@/hooks/use-theme';
 import { Layout } from '@/components/Layout';
 import { Dashboard } from '@/pages/Dashboard';
 import { CornForm } from '@/pages/CornForm';
@@ -55,8 +54,7 @@ function RoutedErrorBoundary({ children }: { children: ReactNode }) {
 
 function App() {
   return (
-    <ThemeProvider defaultTheme="system" storageKey="gapintel-theme">
-      <QueryClientProvider client={queryClient}>
+    <QueryClientProvider client={queryClient}>
         <TooltipProvider>
           <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, '')}>
             <Router />
@@ -64,7 +62,6 @@ function App() {
           <Toaster />
         </TooltipProvider>
       </QueryClientProvider>
-    </ThemeProvider>
   );
 }
 
