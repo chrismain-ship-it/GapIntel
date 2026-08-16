@@ -146,8 +146,8 @@ export function SoybeanForm({ existingEntry }: { existingEntry?: SoybeanEntryLoc
   };
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col min-h-[calc(100vh-64px)] bg-muted/30 pb-20">
-      <div className="bg-card border-b p-4 sticky top-16 z-40 flex items-center justify-between">
+    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col min-h-[calc(100vh-96px)] bg-muted/30 pb-20">
+      <div className="bg-card border-b p-4 sticky top-24 z-40 flex items-center justify-between">
         <div className="flex items-center gap-3">
           <Button type="button" variant="ghost" size="icon" onClick={() => window.history.back()}>
             <ChevronLeft size={20} />

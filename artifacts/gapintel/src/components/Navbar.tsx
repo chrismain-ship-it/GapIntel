@@ -8,10 +8,10 @@ export function Navbar() {
 
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-card">
-      <div className="container mx-auto flex h-16 items-center px-4 relative">
+      <div className="container mx-auto flex h-24 items-center px-4 relative">
         <div className="absolute left-1/2 -translate-x-1/2">
           <Link href="/">
-            <img src={logoUrl} alt="GapIntel Logo" className="h-12 w-auto object-contain" />
+            <img src={logoUrl} alt="GapIntel Logo" className="h-20 w-auto object-contain" />
           </Link>
         </div>
         <div className="flex items-center gap-2 ml-auto">

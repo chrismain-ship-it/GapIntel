@@ -112,8 +112,8 @@ export function Dashboard() {
   ];
 
   return (
-    <div className="flex flex-col min-h-[calc(100vh-64px)] bg-muted/30">
-      <div className="bg-card border-b p-4 sticky top-16 z-40">
+    <div className="flex flex-col min-h-[calc(100vh-96px)] bg-muted/30">
+      <div className="bg-card border-b p-4 sticky top-24 z-40">
         <div className="flex items-center justify-end mb-4">
           <Button
             variant="outline"
