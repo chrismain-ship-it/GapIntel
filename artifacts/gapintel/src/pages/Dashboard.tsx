@@ -2,20 +2,30 @@ import { Link, useLocation } from "wouter";
 import { Plus, RefreshCcw, Search, Sprout, ChevronRight, Wheat, Leaf } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { useLocalEntries, useLocalPendingEntries, useMarkSynced } from "@/hooks/use-local-entries";
-import { useLocalSoybeanEntries } from "@/hooks/use-local-soybean-entries";
-import { useLocalCottonEntries } from "@/hooks/use-local-cotton-entries";
-import { useSyncCornEntries } from "@workspace/api-client-react";
-import { useState } from "react";
+import { useLocalPendingEntries, useMarkSynced } from "@/hooks/use-local-entries";
+import {
+  useListCornEntries,
+  useListSoybeanEntries,
+  useListCottonEntries,
+  useSyncCornEntries,
+  getListCornEntriesQueryKey,
+} from "@workspace/api-client-react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useState, useMemo } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 
 export function Dashboard() {
   const [, setLocation] = useLocation();
-  const { data: entries = [], isLoading } = useLocalEntries();
+  const queryClient = useQueryClient();
+
+  // Server data — shared across all users
+  const { data: serverEntries = [], isLoading } = useListCornEntries();
+  const { data: soybeanServerEntries = [] } = useListSoybeanEntries();
+  const { data: cottonServerEntries = [] } = useListCottonEntries();
+
+  // Local pending — offline writes not yet on the server
   const { data: pendingEntries = [] } = useLocalPendingEntries();
-  const { data: soybeanEntries = [] } = useLocalSoybeanEntries();
-  const { data: cottonEntries = [] } = useLocalCottonEntries();
   const syncMutation = useSyncCornEntries();
   const markSynced = useMarkSynced();
   const { toast } = useToast();
@@ -23,16 +33,51 @@ export function Dashboard() {
   const [search, setSearch] = useState("");
   const [activeCrop, setActiveCrop] = useState("corn");
 
-  const filteredEntries = entries.filter(
+  // Which pending entries are NOT yet on the server (truly offline-only)
+  const serverLocalIds = useMemo(
+    () => new Set(serverEntries.map((e) => e.localId).filter(Boolean) as string[]),
+    [serverEntries]
+  );
+  const localOnlyPending = useMemo(
+    () => pendingEntries.filter((e) => !serverLocalIds.has(e.localId)),
+    [pendingEntries, serverLocalIds]
+  );
+
+  // Merged display list: offline-only pending first, then server entries
+  const allEntries = useMemo(
+    () => [
+      ...localOnlyPending.map((e) => ({
+        localId: e.localId,
+        hybridName: e.hybridName,
+        rm: e.rm ?? null,
+        location: e.location ?? null,
+        traits: e.traits ?? null,
+        syncStatus: e.syncStatus as string,
+      })),
+      ...serverEntries
+        .filter((e) => e.localId)
+        .map((e) => ({
+          localId: e.localId!,
+          hybridName: e.hybridName,
+          rm: e.rm ?? null,
+          location: e.location ?? null,
+          traits: e.traits ?? null,
+          syncStatus: (e.syncStatus ?? "synced") as string,
+        })),
+    ],
+    [localOnlyPending, serverEntries]
+  );
+
+  const filteredEntries = allEntries.filter(
     (e) =>
       e.hybridName.toLowerCase().includes(search.toLowerCase()) ||
       (e.location && e.location.toLowerCase().includes(search.toLowerCase())),
   );
 
   const handleSync = async () => {
-    if (pendingEntries.length === 0) return;
+    if (localOnlyPending.length === 0) return;
     try {
-      const entriesToSync = pendingEntries.map((e) => ({
+      const entriesToSync = localOnlyPending.map((e) => ({
         localId: e.localId,
         crop: e.crop,
         supplier: e.supplier || undefined,
@@ -77,16 +122,18 @@ export function Dashboard() {
       const res = await syncMutation.mutateAsync({ data: { entries: entriesToSync } });
 
       if (res.ids && res.ids.length > 0) {
-        for (let i = 0; i < pendingEntries.length; i++) {
+        for (let i = 0; i < localOnlyPending.length; i++) {
           if (res.ids[i]) {
             await markSynced.mutateAsync({
-              localId: pendingEntries[i].localId,
+              localId: localOnlyPending[i].localId,
               serverId: res.ids[i],
             });
           }
         }
       }
 
+      // Refresh server list so newly synced entries appear for all users
+      queryClient.invalidateQueries({ queryKey: getListCornEntriesQueryKey() });
       toast({ title: "Sync Complete", description: `Successfully synced ${res.synced} entries.` });
     } catch {
       toast({
@@ -102,15 +149,15 @@ export function Dashboard() {
       id: "corn",
       label: "Corn",
       icon: <Wheat size={18} />,
-      count: entries.filter((e) => e.crop === "corn").length,
-      pending: pendingEntries.length,
+      count: allEntries.length,
+      pending: localOnlyPending.length,
       onClick: () => setActiveCrop("corn"),
     },
     {
       id: "soybeans",
       label: "Soybeans",
       icon: <Sprout size={18} />,
-      count: soybeanEntries.length,
+      count: soybeanServerEntries.length,
       pending: 0,
       onClick: () => setLocation("/soybeans"),
     },
@@ -118,7 +165,7 @@ export function Dashboard() {
       id: "cotton",
       label: "Cotton",
       icon: <Leaf size={18} />,
-      count: cottonEntries.length,
+      count: cottonServerEntries.length,
       pending: 0,
       onClick: () => setLocation("/cotton"),
     },
@@ -149,9 +196,7 @@ export function Dashboard() {
                 {crop.pending > 0 && (
                   <span className={cn(
                     "text-[10px] font-bold rounded-full w-5 h-5 flex items-center justify-center",
-                    isActive
-                      ? "bg-white/20 text-white"
-                      : "bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300",
+                    isActive ? "bg-white/20 text-white" : "bg-amber-100 text-amber-700",
                   )}>
                     {crop.pending}
                   </span>
@@ -180,14 +225,14 @@ export function Dashboard() {
           variant="outline"
           size="sm"
           onClick={handleSync}
-          disabled={pendingEntries.length === 0 || syncMutation.isPending}
+          disabled={localOnlyPending.length === 0 || syncMutation.isPending}
           className="gap-2 text-xs"
         >
           <RefreshCcw size={13} className={cn(syncMutation.isPending && "animate-spin")} />
           Sync Corn
-          {pendingEntries.length > 0 && (
+          {localOnlyPending.length > 0 && (
             <span className="bg-primary text-primary-foreground text-[10px] rounded-full w-4 h-4 flex items-center justify-center">
-              {pendingEntries.length}
+              {localOnlyPending.length}
             </span>
           )}
         </Button>
@@ -220,11 +265,11 @@ export function Dashboard() {
                     <div className="flex items-center gap-2 mb-1">
                       <h3 className="font-bold text-lg truncate">{entry.hybridName}</h3>
                       {entry.syncStatus === "pending" ? (
-                        <span className="text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300">
+                        <span className="text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-800">
                           Pending
                         </span>
                       ) : (
-                        <span className="text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300">
+                        <span className="text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-green-100 text-green-800">
                           Synced
                         </span>
                       )}

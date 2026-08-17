@@ -1,6 +1,8 @@
 import { useParams, useLocation } from "wouter";
 import { useLocalCottonEntry, useDeleteLocalCottonEntry, useSaveLocalCottonEntry } from "@/hooks/use-local-cotton-entries";
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { saveCottonEntry } from "@/lib/db";
 import { ChevronLeft, Trash2, Plus, Check, X, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -308,6 +310,71 @@ export function CottonDetail() {
   const { data: entry, isLoading } = useLocalCottonEntry(id);
   const deleteMutation = useDeleteLocalCottonEntry();
   const saveMutation = useSaveLocalCottonEntry();
+  const queryClient = useQueryClient();
+  const importStartedRef = useRef(false);
+  const [notFound, setNotFound] = useState(false);
+
+  // If the entry isn't in local IDB (created on another device), fetch it from server and import
+  useEffect(() => {
+    if (!isLoading && !entry && id && !importStartedRef.current && !notFound) {
+      importStartedRef.current = true;
+      fetch(`/api/cotton-entries/local/${id}`)
+        .then((r) => r.ok ? r.json() : null)
+        .then(async (s: any) => {
+          if (s?.localId) {
+            await saveCottonEntry({
+              localId: s.localId,
+              serverId: s.id ?? null,
+              syncStatus: "synced",
+              crop: s.crop || "cotton",
+              company: s.company ?? null,
+              varietyName: s.varietyName,
+              herbicidePkg: s.herbicidePkg ?? null,
+              btTraits: s.btTraits ?? null,
+              maturity: s.maturity ?? null,
+              earlySeasonVigor: s.earlySeasonVigor ?? null,
+              plantHeight: s.plantHeight ?? null,
+              plantGrowthHabit: s.plantGrowthHabit ?? null,
+              determinacy: s.determinacy ?? null,
+              firstFruitingBranch: s.firstFruitingBranch ?? null,
+              bollSize: s.bollSize ?? null,
+              stormResistance: s.stormResistance ?? null,
+              pgrSensitivity: s.pgrSensitivity ?? null,
+              ginTurnout: s.ginTurnout ?? null,
+              stapleLengthIn: s.stapleLengthIn ?? null,
+              stapleLength: s.stapleLength ?? null,
+              fiberStrength: s.fiberStrength ?? null,
+              micronaire: s.micronaire ?? null,
+              fiberUniformity: s.fiberUniformity ?? null,
+              loanValuePotential: s.loanValuePotential ?? null,
+              bacterialBlightResistance: s.bacterialBlightResistance ?? null,
+              fusariumWiltTolerance: s.fusariumWiltTolerance ?? null,
+              fusariumWiltRace4Response: s.fusariumWiltRace4Response ?? null,
+              verticilliumWiltTolerance: s.verticilliumWiltTolerance ?? null,
+              targetSpotTolerance: s.targetSpotTolerance ?? null,
+              areolateMildewTolerance: s.areolateMildewTolerance ?? null,
+              rootKnotNematode: s.rootKnotNematode ?? null,
+              reniformNematode: s.reniformNematode ?? null,
+              photoPath: s.photoPath ?? null,
+              photoPaths: Array.isArray(s.photoPaths) ? s.photoPaths : [],
+              notes: s.notes ?? null,
+              location: s.location ?? null,
+              latitude: s.latitude ?? null,
+              longitude: s.longitude ?? null,
+              city: s.city ?? null,
+              state: s.state ?? null,
+              soilTexture: s.soilTexture ?? null,
+              createdAt: s.createdAt ?? new Date().toISOString(),
+              updatedAt: s.updatedAt ?? new Date().toISOString(),
+            });
+            queryClient.invalidateQueries({ queryKey: ["local-cotton-entry", id] });
+          } else {
+            setNotFound(true);
+          }
+        })
+        .catch(() => setNotFound(true));
+    }
+  }, [id, entry, isLoading, notFound, queryClient]);
 
   const handleSaveField = useCallback(
     async (key: keyof CottonEntryLocal, value: any) => {
@@ -342,8 +409,8 @@ export function CottonDetail() {
     }
   };
 
-  if (isLoading) {
-    return <div className="flex items-center justify-center min-h-[60vh]"><div className="animate-pulse text-muted-foreground">Loading...</div></div>;
+  if (isLoading || (!entry && !notFound)) {
+    return <div className="flex items-center justify-center min-h-[60vh]"><div className="animate-pulse text-muted-foreground">Loading…</div></div>;
   }
   if (!entry) {
     return (

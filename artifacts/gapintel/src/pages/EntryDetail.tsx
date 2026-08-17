@@ -1,6 +1,8 @@
 import { useParams, useLocation } from "wouter";
 import { useLocalEntry, useDeleteLocalEntry, useSaveLocalEntry } from "@/hooks/use-local-entries";
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { saveCornEntry } from "@/lib/db";
 import { ChevronLeft, Trash2, Plus, Check, X, Camera, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -445,6 +447,71 @@ export function EntryDetail() {
   const { data: entry, isLoading } = useLocalEntry(id);
   const deleteMutation = useDeleteLocalEntry();
   const saveMutation = useSaveLocalEntry();
+  const queryClient = useQueryClient();
+  const importStartedRef = useRef(false);
+  const [notFound, setNotFound] = useState(false);
+
+  // If the entry isn't in local IDB (created on another device), fetch it from server and import
+  useEffect(() => {
+    if (!isLoading && !entry && id && !importStartedRef.current && !notFound) {
+      importStartedRef.current = true;
+      fetch(`/api/corn-entries/local/${id}`)
+        .then((r) => r.ok ? r.json() : null)
+        .then(async (s: any) => {
+          if (s?.localId) {
+            await saveCornEntry({
+              localId: s.localId,
+              serverId: s.id ?? null,
+              syncStatus: "synced",
+              crop: s.crop || "corn",
+              supplier: s.supplier ?? null,
+              hybridName: s.hybridName,
+              traits: s.traits ?? null,
+              rm: s.rm ?? null,
+              plantHeight: s.plantHeight ?? null,
+              earHeight: s.earHeight ?? null,
+              earFlex: s.earFlex ?? null,
+              emergence: s.emergence ?? null,
+              earlyVigor: s.earlyVigor ?? null,
+              rootRating: s.rootRating ?? null,
+              stalkRating: s.stalkRating ?? null,
+              staygreen: s.staygreen ?? null,
+              testWeight: s.testWeight ?? null,
+              droughtTolerance: s.droughtTolerance ?? null,
+              drydown: s.drydown ?? null,
+              dualPurpose: s.dualPurpose ?? null,
+              greensnap: s.greensnap ?? null,
+              gossWilt: s.gossWilt ?? null,
+              grayLeafSpot: s.grayLeafSpot ?? null,
+              anthracnose: s.anthracnose ?? null,
+              nclb: s.nclb ?? null,
+              southernRust: s.southernRust ?? null,
+              tarSpot: s.tarSpot ?? null,
+              earlyHarvest: s.earlyHarvest ?? null,
+              lateHarvest: s.lateHarvest ?? null,
+              highYieldEnv: s.highYieldEnv ?? null,
+              lowYieldEnv: s.lowYieldEnv ?? null,
+              highPhTolerance: s.highPhTolerance ?? null,
+              photoPath: s.photoPath ?? null,
+              photoPaths: Array.isArray(s.photoPaths) ? s.photoPaths : [],
+              notes: s.notes ?? null,
+              location: s.location ?? null,
+              latitude: s.latitude ?? null,
+              longitude: s.longitude ?? null,
+              city: s.city ?? null,
+              state: s.state ?? null,
+              soilTexture: s.soilTexture ?? null,
+              createdAt: s.createdAt ?? new Date().toISOString(),
+              updatedAt: s.updatedAt ?? new Date().toISOString(),
+            });
+            queryClient.invalidateQueries({ queryKey: ["local-entry", id] });
+          } else {
+            setNotFound(true);
+          }
+        })
+        .catch(() => setNotFound(true));
+    }
+  }, [id, entry, isLoading, notFound, queryClient]);
 
   const handleSaveField = useCallback(
     async (key: keyof CornEntryLocal, value: any) => {
@@ -486,6 +553,14 @@ export function EntryDetail() {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
         <div className="animate-pulse text-muted-foreground">Loading...</div>
+      </div>
+    );
+  }
+
+  if (!entry && !notFound) {
+    return (
+      <div className="flex items-center justify-center min-h-[60vh]">
+        <div className="animate-pulse text-muted-foreground">Loading from server…</div>
       </div>
     );
   }

@@ -1,6 +1,8 @@
 import { useParams, useLocation } from "wouter";
 import { useLocalSoybeanEntry, useDeleteLocalSoybeanEntry, useSaveLocalSoybeanEntry } from "@/hooks/use-local-soybean-entries";
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { saveSoybeanEntry } from "@/lib/db";
 import { ChevronLeft, Trash2, Plus, Check, X, Camera, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -373,6 +375,66 @@ export function SoybeanDetail() {
   const { data: entry, isLoading } = useLocalSoybeanEntry(id);
   const deleteMutation = useDeleteLocalSoybeanEntry();
   const saveMutation = useSaveLocalSoybeanEntry();
+  const queryClient = useQueryClient();
+  const importStartedRef = useRef(false);
+  const [notFound, setNotFound] = useState(false);
+
+  // If the entry isn't in local IDB (created on another device), fetch it from server and import
+  useEffect(() => {
+    if (!isLoading && !entry && id && !importStartedRef.current && !notFound) {
+      importStartedRef.current = true;
+      fetch(`/api/soybean-entries/local/${id}`)
+        .then((r) => r.ok ? r.json() : null)
+        .then(async (s: any) => {
+          if (s?.localId) {
+            await saveSoybeanEntry({
+              localId: s.localId,
+              serverId: s.id ?? null,
+              syncStatus: "synced",
+              crop: s.crop || "soybean",
+              supplier: s.supplier ?? null,
+              varietyName: s.varietyName,
+              maturity: s.maturity ?? null,
+              traits: s.traits ?? null,
+              plantHeight: s.plantHeight ?? null,
+              plantType: s.plantType ?? null,
+              standability: s.standability ?? null,
+              stressTolerance: s.stressTolerance ?? null,
+              scnSource: s.scnSource ?? null,
+              prrGene: s.prrGene ?? null,
+              prrFieldTolerance: s.prrFieldTolerance ?? null,
+              emergence: s.emergence ?? null,
+              lowYieldEnv: s.lowYieldEnv ?? null,
+              highYieldEnv: s.highYieldEnv ?? null,
+              ironDeficiencyChlorosis: s.ironDeficiencyChlorosis ?? null,
+              brownStemRot: s.brownStemRot ?? null,
+              suddenDeathSyndrome: s.suddenDeathSyndrome ?? null,
+              soybeanWhiteMold: s.soybeanWhiteMold ?? null,
+              frogeyeLeafSpot: s.frogeyeLeafSpot ?? null,
+              southernStemCanker: s.southernStemCanker ?? null,
+              rootKnotNematode: s.rootKnotNematode ?? null,
+              excluder: s.excluder ?? null,
+              growthHabit: s.growthHabit ?? null,
+              photoPath: s.photoPath ?? null,
+              photoPaths: Array.isArray(s.photoPaths) ? s.photoPaths : [],
+              notes: s.notes ?? null,
+              location: s.location ?? null,
+              latitude: s.latitude ?? null,
+              longitude: s.longitude ?? null,
+              city: s.city ?? null,
+              state: s.state ?? null,
+              soilTexture: s.soilTexture ?? null,
+              createdAt: s.createdAt ?? new Date().toISOString(),
+              updatedAt: s.updatedAt ?? new Date().toISOString(),
+            });
+            queryClient.invalidateQueries({ queryKey: ["local-soybean-entry", id] });
+          } else {
+            setNotFound(true);
+          }
+        })
+        .catch(() => setNotFound(true));
+    }
+  }, [id, entry, isLoading, notFound, queryClient]);
 
   const handleSaveField = useCallback(
     async (key: keyof SoybeanEntryLocal, value: any) => {
@@ -412,6 +474,14 @@ export function SoybeanDetail() {
 
   if (isLoading) {
     return <div className="flex items-center justify-center min-h-[60vh]"><div className="animate-pulse text-muted-foreground">Loading...</div></div>;
+  }
+
+  if (!entry && !notFound) {
+    return (
+      <div className="flex items-center justify-center min-h-[60vh]">
+        <div className="animate-pulse text-muted-foreground">Loading from server…</div>
+      </div>
+    );
   }
 
   if (!entry) {

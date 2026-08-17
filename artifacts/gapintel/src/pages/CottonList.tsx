@@ -2,20 +2,62 @@ import { Link, useLocation } from "wouter";
 import { Plus, RefreshCcw, Search, ChevronRight, Leaf } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { useLocalCottonEntries, useLocalPendingCottonEntries, useMarkCottonSynced } from "@/hooks/use-local-cotton-entries";
-import { useSyncCottonEntries } from "@workspace/api-client-react";
-import { useState } from "react";
+import { useLocalPendingCottonEntries, useMarkCottonSynced } from "@/hooks/use-local-cotton-entries";
+import {
+  useListCottonEntries,
+  useSyncCottonEntries,
+  getListCottonEntriesQueryKey,
+} from "@workspace/api-client-react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useState, useMemo } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 
 export function CottonList() {
   const [, setLocation] = useLocation();
-  const { data: entries = [], isLoading } = useLocalCottonEntries();
+  const queryClient = useQueryClient();
+  const { data: serverEntries = [], isLoading } = useListCottonEntries();
   const { data: pendingEntries = [] } = useLocalPendingCottonEntries();
   const syncMutation = useSyncCottonEntries();
   const markSynced = useMarkCottonSynced();
   const { toast } = useToast();
   const [search, setSearch] = useState("");
+
+  const serverLocalIds = useMemo(
+    () => new Set(serverEntries.map((e) => e.localId).filter(Boolean) as string[]),
+    [serverEntries]
+  );
+  const localOnlyPending = useMemo(
+    () => pendingEntries.filter((e) => !serverLocalIds.has(e.localId)),
+    [pendingEntries, serverLocalIds]
+  );
+  const entries = useMemo(
+    () => [
+      ...localOnlyPending.map((e) => ({
+        localId: e.localId,
+        varietyName: e.varietyName,
+        company: e.company ?? null,
+        maturity: e.maturity ?? null,
+        location: e.location ?? null,
+        herbicidePkg: e.herbicidePkg ?? null,
+        btTraits: e.btTraits ?? null,
+        syncStatus: e.syncStatus as string,
+      })),
+      ...serverEntries
+        .filter((e) => e.localId)
+        .map((e) => ({
+          localId: e.localId!,
+          varietyName: e.varietyName,
+          company: e.company ?? null,
+          maturity: e.maturity ?? null,
+          location: e.location ?? null,
+          herbicidePkg: e.herbicidePkg ?? null,
+          btTraits: e.btTraits ?? null,
+          syncStatus: (e.syncStatus ?? "synced") as string,
+        })),
+    ],
+    [localOnlyPending, serverEntries]
+  );
 
   const filteredEntries = entries.filter(
     (e) =>
@@ -25,9 +67,9 @@ export function CottonList() {
   );
 
   const handleSync = async () => {
-    if (pendingEntries.length === 0) return;
+    if (localOnlyPending.length === 0) return;
     try {
-      const entriesToSync = pendingEntries.map((e) => ({
+      const entriesToSync = localOnlyPending.map((e) => ({
         localId: e.localId,
         crop: e.crop,
         company: e.company || undefined,
@@ -72,16 +114,17 @@ export function CottonList() {
       const res = await syncMutation.mutateAsync({ data: { entries: entriesToSync } });
 
       if (res.ids && res.ids.length > 0) {
-        for (let i = 0; i < pendingEntries.length; i++) {
+        for (let i = 0; i < localOnlyPending.length; i++) {
           if (res.ids[i]) {
             await markSynced.mutateAsync({
-              localId: pendingEntries[i].localId,
+              localId: localOnlyPending[i].localId,
               serverId: res.ids[i],
             });
           }
         }
       }
 
+      queryClient.invalidateQueries({ queryKey: getListCottonEntriesQueryKey() });
       toast({ title: "Sync Complete", description: `Synced ${res.synced} entries.` });
     } catch {
       toast({
@@ -101,14 +144,14 @@ export function CottonList() {
             variant="outline"
             size="sm"
             onClick={handleSync}
-            disabled={pendingEntries.length === 0 || syncMutation.isPending}
+            disabled={localOnlyPending.length === 0 || syncMutation.isPending}
             className="gap-2"
           >
             <RefreshCcw size={16} className={cn(syncMutation.isPending && "animate-spin")} />
             Sync
-            {pendingEntries.length > 0 && (
+            {localOnlyPending.length > 0 && (
               <span className="bg-primary text-primary-foreground text-xs rounded-full w-5 h-5 flex items-center justify-center">
-                {pendingEntries.length}
+                {localOnlyPending.length}
               </span>
             )}
           </Button>

@@ -142,6 +142,20 @@ router.post("/corn-entries/import", async (req, res): Promise<void> => {
   res.json({ imported });
 });
 
+// Get single corn entry by localId (for cross-device detail view)
+router.get("/corn-entries/local/:localId", async (req, res): Promise<void> => {
+  const { localId } = req.params;
+  const [entry] = await db
+    .select()
+    .from(cornEntriesTable)
+    .where(eq(cornEntriesTable.localId, localId));
+  if (!entry) {
+    res.status(404).json({ error: "Not found" });
+    return;
+  }
+  res.json(des(entry));
+});
+
 // Get single corn entry
 router.get("/corn-entries/:id", async (req, res): Promise<void> => {
   const params = GetCornEntryParams.safeParse(req.params);

@@ -9,7 +9,9 @@ import { useToast } from "@/hooks/use-toast";
 import { Rating, SegmentedControl } from "@/components/FormControls";
 import { MultiPhotoCapture } from "@/components/MultiPhotoCapture";
 import { LocationCapture } from "@/components/LocationCapture";
-import { useSaveLocalCottonEntry, useLocalCottonEntry } from "@/hooks/use-local-cotton-entries";
+import { useSaveLocalCottonEntry, useLocalCottonEntry, useMarkCottonSynced } from "@/hooks/use-local-cotton-entries";
+import { useSyncCottonEntries, getListCottonEntriesQueryKey } from "@workspace/api-client-react";
+import { useQueryClient } from "@tanstack/react-query";
 import type { CottonEntryLocal } from "@/lib/db";
 
 // ─── Option sets ──────────────────────────────────────────────────────────────
@@ -130,6 +132,9 @@ export function CottonForm() {
   const [, setLocation] = useLocation();
   const { data: existingEntry } = useLocalCottonEntry(id);
   const saveMutation = useSaveLocalCottonEntry();
+  const syncMutation = useSyncCottonEntries();
+  const markSynced = useMarkCottonSynced();
+  const queryClient = useQueryClient();
   const { toast } = useToast();
 
   const { register, handleSubmit, control, formState: { isSubmitting } } = useForm<any>({
@@ -229,7 +234,62 @@ export function CottonForm() {
       };
 
       await saveMutation.mutateAsync(entry);
-      toast({ title: "Saved locally" });
+
+      // Auto-sync so all users see this immediately
+      try {
+        const res = await syncMutation.mutateAsync({
+          data: {
+            entries: [{
+              localId: entry.localId,
+              crop: entry.crop,
+              company: entry.company || undefined,
+              varietyName: entry.varietyName,
+              herbicidePkg: entry.herbicidePkg || undefined,
+              btTraits: entry.btTraits || undefined,
+              maturity: entry.maturity || undefined,
+              earlySeasonVigor: entry.earlySeasonVigor || undefined,
+              plantHeight: entry.plantHeight || undefined,
+              plantGrowthHabit: entry.plantGrowthHabit || undefined,
+              determinacy: entry.determinacy || undefined,
+              firstFruitingBranch: entry.firstFruitingBranch || undefined,
+              bollSize: entry.bollSize || undefined,
+              stormResistance: entry.stormResistance || undefined,
+              pgrSensitivity: entry.pgrSensitivity || undefined,
+              ginTurnout: entry.ginTurnout || undefined,
+              stapleLengthIn: entry.stapleLengthIn || undefined,
+              stapleLength: entry.stapleLength || undefined,
+              fiberStrength: entry.fiberStrength || undefined,
+              micronaire: entry.micronaire || undefined,
+              fiberUniformity: entry.fiberUniformity || undefined,
+              loanValuePotential: entry.loanValuePotential || undefined,
+              bacterialBlightResistance: entry.bacterialBlightResistance || undefined,
+              fusariumWiltTolerance: entry.fusariumWiltTolerance || undefined,
+              fusariumWiltRace4Response: entry.fusariumWiltRace4Response || undefined,
+              verticilliumWiltTolerance: entry.verticilliumWiltTolerance || undefined,
+              targetSpotTolerance: entry.targetSpotTolerance || undefined,
+              areolateMildewTolerance: entry.areolateMildewTolerance || undefined,
+              rootKnotNematode: entry.rootKnotNematode || undefined,
+              reniformNematode: entry.reniformNematode || undefined,
+              photoPaths: entry.photoPaths?.length ? entry.photoPaths : undefined,
+              notes: entry.notes || undefined,
+              location: entry.location || undefined,
+              latitude: entry.latitude ?? undefined,
+              longitude: entry.longitude ?? undefined,
+              city: entry.city || undefined,
+              state: entry.state || undefined,
+              soilTexture: entry.soilTexture || undefined,
+            }],
+          },
+        });
+        if (res.ids?.[0]) {
+          await markSynced.mutateAsync({ localId: entry.localId, serverId: res.ids[0] });
+        }
+        queryClient.invalidateQueries({ queryKey: getListCottonEntriesQueryKey() });
+      } catch {
+        // Silent — data is safe in IDB and can be synced manually
+      }
+
+      toast({ title: "Saved" });
       setLocation("/cotton");
     } catch {
       toast({ title: "Error saving", variant: "destructive" });

@@ -138,6 +138,20 @@ router.post("/cotton-entries/import", async (req, res): Promise<void> => {
   res.json({ imported });
 });
 
+// Get single cotton entry by localId (for cross-device detail view)
+router.get("/cotton-entries/local/:localId", async (req, res): Promise<void> => {
+  const { localId } = req.params;
+  const [entry] = await db
+    .select()
+    .from(cottonEntriesTable)
+    .where(eq(cottonEntriesTable.localId, localId));
+  if (!entry) {
+    res.status(404).json({ error: "Not found" });
+    return;
+  }
+  res.json(des(entry));
+});
+
 // Get single cotton entry
 router.get("/cotton-entries/:id", async (req, res): Promise<void> => {
   const params = GetCottonEntryParams.safeParse(req.params);

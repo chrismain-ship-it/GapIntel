@@ -138,6 +138,20 @@ router.post("/soybean-entries/import", async (req, res): Promise<void> => {
   res.json({ imported });
 });
 
+// Get single soybean entry by localId (for cross-device detail view)
+router.get("/soybean-entries/local/:localId", async (req, res): Promise<void> => {
+  const { localId } = req.params;
+  const [entry] = await db
+    .select()
+    .from(soybeanEntriesTable)
+    .where(eq(soybeanEntriesTable.localId, localId));
+  if (!entry) {
+    res.status(404).json({ error: "Not found" });
+    return;
+  }
+  res.json(des(entry));
+});
+
 // Get single soybean entry
 router.get("/soybean-entries/:id", async (req, res): Promise<void> => {
   const params = GetSoybeanEntryParams.safeParse(req.params);

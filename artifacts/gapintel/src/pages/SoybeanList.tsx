@@ -3,34 +3,73 @@ import { Plus, RefreshCcw, Search, ChevronRight, Sprout } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
-  useLocalSoybeanEntries,
   useLocalPendingSoybeanEntries,
   useMarkSoybeanSynced,
-  useSaveLocalSoybeanEntry,
 } from "@/hooks/use-local-soybean-entries";
-import { useSyncSoybeanEntries } from "@workspace/api-client-react";
-import { useState } from "react";
+import {
+  useListSoybeanEntries,
+  useSyncSoybeanEntries,
+  getListSoybeanEntriesQueryKey,
+} from "@workspace/api-client-react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useState, useMemo } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 
 export function SoybeanList() {
-  const { data: entries = [], isLoading } = useLocalSoybeanEntries();
+  const queryClient = useQueryClient();
+  const { data: serverEntries = [], isLoading } = useListSoybeanEntries();
   const { data: pendingEntries = [] } = useLocalPendingSoybeanEntries();
   const syncMutation = useSyncSoybeanEntries();
   const markSynced = useMarkSoybeanSynced();
   const { toast } = useToast();
   const [search, setSearch] = useState("");
 
-  const filtered = entries.filter((e) =>
-    e.varietyName.toLowerCase().includes(search.toLowerCase()) ||
-    (e.supplier && e.supplier.toLowerCase().includes(search.toLowerCase())) ||
-    (e.location && e.location.toLowerCase().includes(search.toLowerCase()))
+  const serverLocalIds = useMemo(
+    () => new Set(serverEntries.map((e) => e.localId).filter(Boolean) as string[]),
+    [serverEntries]
+  );
+  const localOnlyPending = useMemo(
+    () => pendingEntries.filter((e) => !serverLocalIds.has(e.localId)),
+    [pendingEntries, serverLocalIds]
+  );
+  const entries = useMemo(
+    () => [
+      ...localOnlyPending.map((e) => ({
+        localId: e.localId,
+        varietyName: e.varietyName,
+        maturity: e.maturity ?? null,
+        supplier: e.supplier ?? null,
+        location: e.location ?? null,
+        traits: e.traits ?? null,
+        syncStatus: e.syncStatus as string,
+      })),
+      ...serverEntries
+        .filter((e) => e.localId)
+        .map((e) => ({
+          localId: e.localId!,
+          varietyName: e.varietyName,
+          maturity: e.maturity ?? null,
+          supplier: e.supplier ?? null,
+          location: e.location ?? null,
+          traits: e.traits ?? null,
+          syncStatus: (e.syncStatus ?? "synced") as string,
+        })),
+    ],
+    [localOnlyPending, serverEntries]
+  );
+
+  const filtered = entries.filter(
+    (e) =>
+      e.varietyName.toLowerCase().includes(search.toLowerCase()) ||
+      (e.supplier && e.supplier.toLowerCase().includes(search.toLowerCase())) ||
+      (e.location && e.location.toLowerCase().includes(search.toLowerCase()))
   );
 
   const handleSync = async () => {
-    if (pendingEntries.length === 0) return;
+    if (localOnlyPending.length === 0) return;
     try {
-      const entriesToSync = pendingEntries.map((e) => ({
+      const entriesToSync = localOnlyPending.map((e) => ({
         localId: e.localId,
         crop: e.crop,
         varietyName: e.varietyName,
@@ -70,13 +109,14 @@ export function SoybeanList() {
       const res = await syncMutation.mutateAsync({ data: { entries: entriesToSync } });
 
       if (res.ids && res.ids.length > 0) {
-        for (let i = 0; i < pendingEntries.length; i++) {
+        for (let i = 0; i < localOnlyPending.length; i++) {
           if (res.ids[i]) {
-            await markSynced.mutateAsync({ localId: pendingEntries[i].localId, serverId: res.ids[i] });
+            await markSynced.mutateAsync({ localId: localOnlyPending[i].localId, serverId: res.ids[i] });
           }
         }
       }
 
+      queryClient.invalidateQueries({ queryKey: getListSoybeanEntriesQueryKey() });
       toast({ title: "Sync Complete", description: `Synced ${res.synced} entries.` });
     } catch {
       toast({ title: "Sync Failed", description: "Data is safe locally.", variant: "destructive" });
@@ -89,12 +129,12 @@ export function SoybeanList() {
         <div className="flex items-center justify-between mb-4">
           <h1 className="text-xl font-bold tracking-tight">Soybeans</h1>
           <Button variant="outline" size="sm" onClick={handleSync}
-            disabled={pendingEntries.length === 0 || syncMutation.isPending} className="gap-2">
+            disabled={localOnlyPending.length === 0 || syncMutation.isPending} className="gap-2">
             <RefreshCcw size={16} className={cn(syncMutation.isPending && "animate-spin")} />
             Sync
-            {pendingEntries.length > 0 && (
+            {localOnlyPending.length > 0 && (
               <span className="bg-primary text-primary-foreground text-xs rounded-full w-5 h-5 flex items-center justify-center">
-                {pendingEntries.length}
+                {localOnlyPending.length}
               </span>
             )}
           </Button>
