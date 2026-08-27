@@ -1,6 +1,6 @@
 import { Link } from "wouter";
 import { Settings } from "lucide-react";
-import logoUrl from "@assets/ChatGPT_Image_Aug_15,_2026,_08_52_46_PM_1786849225034.png";
+import logoUrl from "@assets/GapIntel_1787870306573.png";
 
 export function Navbar() {
   return (
