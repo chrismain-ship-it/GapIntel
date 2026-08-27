@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { Plus, RefreshCcw, Search, Sprout, ChevronRight, Wheat, Leaf } from "lucide-react";
+import { Plus, RefreshCcw, Search, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useLocalPendingEntries, useMarkSynced } from "@/hooks/use-local-entries";
@@ -14,6 +14,9 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useState, useMemo } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
+import cornIcon from "@assets/Corn_1787870391481.png";
+import soybeanIcon from "@assets/Soybean_1787870391484.png";
+import cottonIcon from "@assets/Cotton_1787870391481.png";
 
 export function Dashboard() {
   const [, setLocation] = useLocation();
@@ -148,7 +151,7 @@ export function Dashboard() {
     {
       id: "corn",
       label: "Corn",
-      icon: <Wheat size={18} />,
+      icon: <img src={cornIcon} alt="" className="h-7 w-7 object-contain" />,
       count: allEntries.length,
       pending: localOnlyPending.length,
       onClick: () => setActiveCrop("corn"),
@@ -156,7 +159,7 @@ export function Dashboard() {
     {
       id: "soybeans",
       label: "Soybeans",
-      icon: <Sprout size={18} />,
+      icon: <img src={soybeanIcon} alt="" className="h-7 w-7 object-contain" />,
       count: soybeanServerEntries.length,
       pending: 0,
       onClick: () => setLocation("/soybeans"),
@@ -164,7 +167,7 @@ export function Dashboard() {
     {
       id: "cotton",
       label: "Cotton",
-      icon: <Leaf size={18} />,
+      icon: <img src={cottonIcon} alt="" className="h-7 w-7 object-contain" />,
       count: cottonServerEntries.length,
       pending: 0,
       onClick: () => setLocation("/cotton"),
@@ -249,7 +252,7 @@ export function Dashboard() {
         ) : filteredEntries.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-20 text-center px-4">
             <div className="w-20 h-20 bg-primary/10 text-primary rounded-full flex items-center justify-center mb-6">
-              <Sprout size={40} />
+              <img src={cornIcon} alt="" className="h-12 w-12 object-contain" />
             </div>
             <h3 className="text-xl font-semibold mb-2">No corn entries yet</h3>
             <p className="text-muted-foreground max-w-xs">

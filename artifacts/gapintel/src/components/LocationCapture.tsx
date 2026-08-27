@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { MapPin, Loader2, Leaf } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
+import locationIcon from "@assets/Location_1787870391482.png";
 
 export interface LocationData {
   location: string;
@@ -122,7 +123,7 @@ export function LocationCapture({ value, onChange }: LocationCaptureProps) {
         {status === "locating" || status === "geocoding" || status === "soil" ? (
           <Loader2 size={16} className="animate-spin" />
         ) : (
-          <MapPin size={16} />
+          <img src={locationIcon} alt="" className="h-4 w-4 object-contain" />
         )}
         {status !== "idle" && status !== "done" && status !== "error"
           ? statusLabel[status]
@@ -189,7 +190,7 @@ export function LocationCapture({ value, onChange }: LocationCaptureProps) {
       {hasCoords && (
         <div className="space-y-1.5">
           <div className="flex items-center gap-2">
-            <Leaf size={14} className="text-primary" />
+            <img src={locationIcon} alt="" className="h-4 w-4 object-contain" />
             <Label className="text-xs text-muted-foreground uppercase tracking-wide">
               Soil Texture (SSURGO)
             </Label>

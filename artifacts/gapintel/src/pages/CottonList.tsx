@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { Plus, RefreshCcw, Search, ChevronRight, Leaf } from "lucide-react";
+import { Plus, RefreshCcw, Search, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useLocalPendingCottonEntries, useMarkCottonSynced } from "@/hooks/use-local-cotton-entries";
@@ -12,6 +12,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useState, useMemo } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
+import cottonIcon from "@assets/Cotton_1787870391481.png";
 
 export function CottonList() {
   const [, setLocation] = useLocation();
@@ -178,7 +179,7 @@ export function CottonList() {
         ) : filteredEntries.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-20 text-center px-4">
             <div className="w-20 h-20 bg-primary/10 text-primary rounded-full flex items-center justify-center mb-6">
-              <Leaf size={40} />
+              <img src={cottonIcon} alt="" className="h-12 w-12 object-contain" />
             </div>
             <h3 className="text-xl font-semibold mb-2">No cotton entries yet</h3>
             <p className="text-muted-foreground mb-8 max-w-xs">

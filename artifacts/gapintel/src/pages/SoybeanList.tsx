@@ -1,5 +1,5 @@
 import { Link } from "wouter";
-import { Plus, RefreshCcw, Search, ChevronRight, Sprout } from "lucide-react";
+import { Plus, RefreshCcw, Search, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -15,6 +15,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useState, useMemo } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
+import soybeanIcon from "@assets/Soybean_1787870391484.png";
 
 export function SoybeanList() {
   const queryClient = useQueryClient();
@@ -158,7 +159,7 @@ export function SoybeanList() {
         ) : filtered.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-20 text-center px-4">
             <div className="w-20 h-20 bg-primary/10 text-primary rounded-full flex items-center justify-center mb-6">
-              <Sprout size={40} />
+              <img src={soybeanIcon} alt="" className="h-12 w-12 object-contain" />
             </div>
             <h3 className="text-xl font-semibold mb-2">No soybean entries yet</h3>
             <p className="text-muted-foreground mb-8 max-w-xs">
