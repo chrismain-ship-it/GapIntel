@@ -22,6 +22,7 @@ import { Admin } from '@/pages/Admin';
 import { LocationList } from '@/pages/LocationList';
 import { NewLocation } from '@/pages/NewLocation';
 import { LocationDetail } from '@/pages/LocationDetail';
+import { SyncProvider } from '@/providers/SyncProvider';
 
 const queryClient = new QueryClient();
 
@@ -31,6 +32,7 @@ function Router() {
       <RoutedErrorBoundary>
         <Switch>
           <Route path="/" component={Dashboard} />
+          <Route path="/locations" component={LocationList} />
           <Route path="/locations/:crop" component={LocationList} />
           <Route path="/locations/:crop/new" component={NewLocation} />
           <Route path="/locations/:crop/:id" component={LocationDetail} />
@@ -55,12 +57,14 @@ function RoutedErrorBoundary({ children }: { children: ReactNode }) {
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
+      <SyncProvider>
         <TooltipProvider>
           <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, '')}>
             <Router />
           </WouterRouter>
           <Toaster />
         </TooltipProvider>
+      </SyncProvider>
       </QueryClientProvider>
   );
 }

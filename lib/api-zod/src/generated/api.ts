@@ -39,6 +39,7 @@ export const ListCornEntriesQueryParams = zod.object({
 export const ListCornEntriesResponseItem = zod.object({
   "id": zod.number(),
   "localId": zod.string().nullish(),
+  "locationLocalId": zod.string().nullish(),
   "crop": zod.string(),
   "supplier": zod.string().nullish(),
   "hybridName": zod.string(),
@@ -89,6 +90,7 @@ export const ListCornEntriesResponse = zod.array(ListCornEntriesResponseItem)
  */
 export const CreateCornEntryBody = zod.object({
   "localId": zod.string().optional(),
+  "locationLocalId": zod.string().optional(),
   "crop": zod.string(),
   "supplier": zod.string().optional(),
   "hybridName": zod.string(),
@@ -132,6 +134,7 @@ export const CreateCornEntryBody = zod.object({
 export const CreateCornEntryResponse = zod.object({
   "id": zod.number(),
   "localId": zod.string().nullish(),
+  "locationLocalId": zod.string().nullish(),
   "crop": zod.string(),
   "supplier": zod.string().nullish(),
   "hybridName": zod.string(),
@@ -182,6 +185,7 @@ export const CreateCornEntryResponse = zod.object({
 export const SyncCornEntriesBody = zod.object({
   "entries": zod.array(zod.object({
   "localId": zod.string().optional(),
+  "locationLocalId": zod.string().optional(),
   "crop": zod.string(),
   "supplier": zod.string().optional(),
   "hybridName": zod.string(),
@@ -237,6 +241,7 @@ export const ExportCornEntriesResponse = zod.object({
   "entries": zod.array(zod.object({
   "id": zod.number(),
   "localId": zod.string().nullish(),
+  "locationLocalId": zod.string().nullish(),
   "crop": zod.string(),
   "supplier": zod.string().nullish(),
   "hybridName": zod.string(),
@@ -289,6 +294,7 @@ export const ExportCornEntriesResponse = zod.object({
 export const ImportCornEntriesBody = zod.object({
   "entries": zod.array(zod.object({
   "localId": zod.string().optional(),
+  "locationLocalId": zod.string().optional(),
   "crop": zod.string(),
   "supplier": zod.string().optional(),
   "hybridName": zod.string(),
@@ -346,6 +352,7 @@ export const GetCornEntryParams = zod.object({
 export const GetCornEntryResponse = zod.object({
   "id": zod.number(),
   "localId": zod.string().nullish(),
+  "locationLocalId": zod.string().nullish(),
   "crop": zod.string(),
   "supplier": zod.string().nullish(),
   "hybridName": zod.string(),
@@ -398,6 +405,7 @@ export const UpdateCornEntryParams = zod.object({
 })
 
 export const UpdateCornEntryBody = zod.object({
+  "locationLocalId": zod.string().optional(),
   "supplier": zod.string().optional(),
   "hybridName": zod.string().optional(),
   "traits": zod.string().optional(),
@@ -441,6 +449,7 @@ export const UpdateCornEntryBody = zod.object({
 export const UpdateCornEntryResponse = zod.object({
   "id": zod.number(),
   "localId": zod.string().nullish(),
+  "locationLocalId": zod.string().nullish(),
   "crop": zod.string(),
   "supplier": zod.string().nullish(),
   "hybridName": zod.string(),
@@ -505,6 +514,7 @@ export const ListSoybeanEntriesQueryParams = zod.object({
 export const ListSoybeanEntriesResponseItem = zod.object({
   "id": zod.number(),
   "localId": zod.string().nullish(),
+  "locationLocalId": zod.string().nullish(),
   "crop": zod.string(),
   "supplier": zod.string().nullish(),
   "varietyName": zod.string(),
@@ -550,6 +560,7 @@ export const ListSoybeanEntriesResponse = zod.array(ListSoybeanEntriesResponseIt
  */
 export const CreateSoybeanEntryBody = zod.object({
   "localId": zod.string().optional(),
+  "locationLocalId": zod.string().optional(),
   "crop": zod.string(),
   "supplier": zod.string().optional(),
   "varietyName": zod.string(),
@@ -588,6 +599,7 @@ export const CreateSoybeanEntryBody = zod.object({
 export const CreateSoybeanEntryResponse = zod.object({
   "id": zod.number(),
   "localId": zod.string().nullish(),
+  "locationLocalId": zod.string().nullish(),
   "crop": zod.string(),
   "supplier": zod.string().nullish(),
   "varietyName": zod.string(),
@@ -633,6 +645,7 @@ export const CreateSoybeanEntryResponse = zod.object({
 export const SyncSoybeanEntriesBody = zod.object({
   "entries": zod.array(zod.object({
   "localId": zod.string().optional(),
+  "locationLocalId": zod.string().optional(),
   "crop": zod.string(),
   "supplier": zod.string().optional(),
   "varietyName": zod.string(),
@@ -683,6 +696,7 @@ export const ExportSoybeanEntriesResponse = zod.object({
   "entries": zod.array(zod.object({
   "id": zod.number(),
   "localId": zod.string().nullish(),
+  "locationLocalId": zod.string().nullish(),
   "crop": zod.string(),
   "supplier": zod.string().nullish(),
   "varietyName": zod.string(),
@@ -730,6 +744,7 @@ export const ExportSoybeanEntriesResponse = zod.object({
 export const ImportSoybeanEntriesBody = zod.object({
   "entries": zod.array(zod.object({
   "localId": zod.string().optional(),
+  "locationLocalId": zod.string().optional(),
   "crop": zod.string(),
   "supplier": zod.string().optional(),
   "varietyName": zod.string(),
@@ -782,6 +797,7 @@ export const GetSoybeanEntryParams = zod.object({
 export const GetSoybeanEntryResponse = zod.object({
   "id": zod.number(),
   "localId": zod.string().nullish(),
+  "locationLocalId": zod.string().nullish(),
   "crop": zod.string(),
   "supplier": zod.string().nullish(),
   "varietyName": zod.string(),
@@ -829,6 +845,7 @@ export const UpdateSoybeanEntryParams = zod.object({
 })
 
 export const UpdateSoybeanEntryBody = zod.object({
+  "locationLocalId": zod.string().optional(),
   "varietyName": zod.string().optional(),
   "supplier": zod.string().optional(),
   "maturity": zod.number().optional(),
@@ -867,6 +884,7 @@ export const UpdateSoybeanEntryBody = zod.object({
 export const UpdateSoybeanEntryResponse = zod.object({
   "id": zod.number(),
   "localId": zod.string().nullish(),
+  "locationLocalId": zod.string().nullish(),
   "crop": zod.string(),
   "supplier": zod.string().nullish(),
   "varietyName": zod.string(),
@@ -926,6 +944,7 @@ export const ListCottonEntriesQueryParams = zod.object({
 export const ListCottonEntriesResponseItem = zod.object({
   "id": zod.number(),
   "localId": zod.string().nullish(),
+  "locationLocalId": zod.string().nullish(),
   "crop": zod.string(),
   "company": zod.string().nullish(),
   "varietyName": zod.string(),
@@ -976,6 +995,7 @@ export const ListCottonEntriesResponse = zod.array(ListCottonEntriesResponseItem
  */
 export const CreateCottonEntryBody = zod.object({
   "localId": zod.string().optional(),
+  "locationLocalId": zod.string().optional(),
   "crop": zod.string(),
   "company": zod.string().optional(),
   "varietyName": zod.string(),
@@ -1019,6 +1039,7 @@ export const CreateCottonEntryBody = zod.object({
 export const CreateCottonEntryResponse = zod.object({
   "id": zod.number(),
   "localId": zod.string().nullish(),
+  "locationLocalId": zod.string().nullish(),
   "crop": zod.string(),
   "company": zod.string().nullish(),
   "varietyName": zod.string(),
@@ -1069,6 +1090,7 @@ export const CreateCottonEntryResponse = zod.object({
 export const SyncCottonEntriesBody = zod.object({
   "entries": zod.array(zod.object({
   "localId": zod.string().optional(),
+  "locationLocalId": zod.string().optional(),
   "crop": zod.string(),
   "company": zod.string().optional(),
   "varietyName": zod.string(),
@@ -1124,6 +1146,7 @@ export const ExportCottonEntriesResponse = zod.object({
   "entries": zod.array(zod.object({
   "id": zod.number(),
   "localId": zod.string().nullish(),
+  "locationLocalId": zod.string().nullish(),
   "crop": zod.string(),
   "company": zod.string().nullish(),
   "varietyName": zod.string(),
@@ -1176,6 +1199,7 @@ export const ExportCottonEntriesResponse = zod.object({
 export const ImportCottonEntriesBody = zod.object({
   "entries": zod.array(zod.object({
   "localId": zod.string().optional(),
+  "locationLocalId": zod.string().optional(),
   "crop": zod.string(),
   "company": zod.string().optional(),
   "varietyName": zod.string(),
@@ -1233,6 +1257,7 @@ export const GetCottonEntryParams = zod.object({
 export const GetCottonEntryResponse = zod.object({
   "id": zod.number(),
   "localId": zod.string().nullish(),
+  "locationLocalId": zod.string().nullish(),
   "crop": zod.string(),
   "company": zod.string().nullish(),
   "varietyName": zod.string(),
@@ -1285,6 +1310,7 @@ export const UpdateCottonEntryParams = zod.object({
 })
 
 export const UpdateCottonEntryBody = zod.object({
+  "locationLocalId": zod.string().optional(),
   "company": zod.string().optional(),
   "varietyName": zod.string().optional(),
   "herbicidePkg": zod.string().optional(),
@@ -1328,6 +1354,7 @@ export const UpdateCottonEntryBody = zod.object({
 export const UpdateCottonEntryResponse = zod.object({
   "id": zod.number(),
   "localId": zod.string().nullish(),
+  "locationLocalId": zod.string().nullish(),
   "crop": zod.string(),
   "company": zod.string().nullish(),
   "varietyName": zod.string(),
@@ -1380,6 +1407,369 @@ export const DeleteCottonEntryParams = zod.object({
 })
 
 export const DeleteCottonEntryResponse = zod.void()
+
+
+export const ListLocationsResponseItem = zod.object({
+  "id": zod.number(),
+  "localId": zod.string(),
+  "crop": zod.enum(['corn', 'soybean']),
+  "brandSupplierName": zod.string(),
+  "locationName": zod.string(),
+  "latitude": zod.number().nullable(),
+  "longitude": zod.number().nullable(),
+  "gpsAccuracyM": zod.number().nullish(),
+  "observationDate": zod.string().nullish(),
+  "observer": zod.string().nullish(),
+  "county": zod.string().nullish(),
+  "state": zod.string().nullish(),
+  "locationNotes": zod.string().nullish(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})
+export const ListLocationsResponse = zod.array(ListLocationsResponseItem)
+
+
+export const CreateLocationBody = zod.object({
+  "localId": zod.string(),
+  "crop": zod.enum(['corn', 'soybean']),
+  "brandSupplierName": zod.string(),
+  "locationName": zod.string(),
+  "latitude": zod.number().nullable(),
+  "longitude": zod.number().nullable(),
+  "gpsAccuracyM": zod.number().nullish(),
+  "observationDate": zod.string().nullish(),
+  "observer": zod.string().nullish(),
+  "county": zod.string().nullish(),
+  "state": zod.string().nullish(),
+  "locationNotes": zod.string().nullish()
+})
+
+export const CreateLocationResponse = zod.object({
+  "id": zod.number(),
+  "localId": zod.string(),
+  "crop": zod.enum(['corn', 'soybean']),
+  "brandSupplierName": zod.string(),
+  "locationName": zod.string(),
+  "latitude": zod.number().nullable(),
+  "longitude": zod.number().nullable(),
+  "gpsAccuracyM": zod.number().nullish(),
+  "observationDate": zod.string().nullish(),
+  "observer": zod.string().nullish(),
+  "county": zod.string().nullish(),
+  "state": zod.string().nullish(),
+  "locationNotes": zod.string().nullish(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})
+
+
+export const SyncLocationsBody = zod.object({
+  "entries": zod.array(zod.object({
+  "localId": zod.string(),
+  "crop": zod.enum(['corn', 'soybean']),
+  "brandSupplierName": zod.string(),
+  "locationName": zod.string(),
+  "latitude": zod.number().nullable(),
+  "longitude": zod.number().nullable(),
+  "gpsAccuracyM": zod.number().nullish(),
+  "observationDate": zod.string().nullish(),
+  "observer": zod.string().nullish(),
+  "county": zod.string().nullish(),
+  "state": zod.string().nullish(),
+  "locationNotes": zod.string().nullish()
+}))
+})
+
+export const SyncLocationsResponse = zod.object({
+  "synced": zod.number(),
+  "errors": zod.number(),
+  "ids": zod.array(zod.number()).optional()
+})
+
+
+export const GetLocationParams = zod.object({
+  "localId": zod.coerce.string()
+})
+
+export const GetLocationResponse = zod.object({
+  "id": zod.number(),
+  "localId": zod.string(),
+  "crop": zod.enum(['corn', 'soybean']),
+  "brandSupplierName": zod.string(),
+  "locationName": zod.string(),
+  "latitude": zod.number().nullable(),
+  "longitude": zod.number().nullable(),
+  "gpsAccuracyM": zod.number().nullish(),
+  "observationDate": zod.string().nullish(),
+  "observer": zod.string().nullish(),
+  "county": zod.string().nullish(),
+  "state": zod.string().nullish(),
+  "locationNotes": zod.string().nullish(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})
+
+
+export const ListProductsResponseItem = zod.object({
+  "id": zod.number(),
+  "localId": zod.string(),
+  "crop": zod.string(),
+  "name": zod.string(),
+  "supplier": zod.string().nullish(),
+  "locationLocalId": zod.string().nullish(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})
+export const ListProductsResponse = zod.array(ListProductsResponseItem)
+
+
+export const CreateProductBody = zod.object({
+  "localId": zod.string(),
+  "crop": zod.string(),
+  "name": zod.string(),
+  "supplier": zod.string().optional(),
+  "locationLocalId": zod.string().optional()
+})
+
+export const CreateProductResponse = zod.object({
+  "id": zod.number(),
+  "localId": zod.string(),
+  "crop": zod.string(),
+  "name": zod.string(),
+  "supplier": zod.string().nullish(),
+  "locationLocalId": zod.string().nullish(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})
+
+
+export const SyncProductsBody = zod.object({
+  "entries": zod.array(zod.object({
+  "localId": zod.string(),
+  "crop": zod.string(),
+  "name": zod.string(),
+  "supplier": zod.string().optional(),
+  "locationLocalId": zod.string().optional()
+}))
+})
+
+export const SyncProductsResponse = zod.object({
+  "synced": zod.number(),
+  "errors": zod.number(),
+  "ids": zod.array(zod.number()).optional()
+})
+
+
+export const DeleteSyncedRecordParams = zod.object({
+  "entityType": zod.enum(['location', 'corn', 'soybean', 'cotton']),
+  "localId": zod.coerce.string()
+})
+
+export const DeleteSyncedRecordResponse = zod.void()
+
+
+export const ListSourceImportsResponseItem = zod.object({
+  "id": zod.number(),
+  "localId": zod.string(),
+  "sourceName": zod.string(),
+  "sourceType": zod.string().nullish(),
+  "importedAt": zod.string().nullish(),
+  "metadata": zod.string().nullish(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})
+export const ListSourceImportsResponse = zod.array(ListSourceImportsResponseItem)
+
+
+export const CreateSourceImportBody = zod.object({
+  "localId": zod.string(),
+  "sourceName": zod.string(),
+  "sourceType": zod.string().optional(),
+  "importedAt": zod.coerce.date().optional(),
+  "metadata": zod.string().optional()
+})
+
+export const CreateSourceImportResponse = zod.object({
+  "id": zod.number(),
+  "localId": zod.string(),
+  "sourceName": zod.string(),
+  "sourceType": zod.string().nullish(),
+  "importedAt": zod.string().nullish(),
+  "metadata": zod.string().nullish(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})
+
+
+export const SyncSourceImportsBody = zod.object({
+  "entries": zod.array(zod.object({
+  "localId": zod.string(),
+  "sourceName": zod.string(),
+  "sourceType": zod.string().optional(),
+  "importedAt": zod.coerce.date().optional(),
+  "metadata": zod.string().optional()
+}))
+})
+
+export const SyncSourceImportsResponse = zod.object({
+  "synced": zod.number(),
+  "errors": zod.number(),
+  "ids": zod.array(zod.number()).optional()
+})
+
+
+export const ListSourceRowsResponseItem = zod.object({
+  "id": zod.number(),
+  "localId": zod.string(),
+  "sourceImportLocalId": zod.string(),
+  "productLocalId": zod.string().nullish(),
+  "rowNumber": zod.number().nullish(),
+  "payload": zod.string().nullish(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})
+export const ListSourceRowsResponse = zod.array(ListSourceRowsResponseItem)
+
+
+export const CreateSourceRowBody = zod.object({
+  "localId": zod.string(),
+  "sourceImportLocalId": zod.string(),
+  "productLocalId": zod.string().optional(),
+  "rowNumber": zod.number().optional(),
+  "payload": zod.string().optional()
+})
+
+export const CreateSourceRowResponse = zod.object({
+  "id": zod.number(),
+  "localId": zod.string(),
+  "sourceImportLocalId": zod.string(),
+  "productLocalId": zod.string().nullish(),
+  "rowNumber": zod.number().nullish(),
+  "payload": zod.string().nullish(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})
+
+
+export const SyncSourceRowsBody = zod.object({
+  "entries": zod.array(zod.object({
+  "localId": zod.string(),
+  "sourceImportLocalId": zod.string(),
+  "productLocalId": zod.string().optional(),
+  "rowNumber": zod.number().optional(),
+  "payload": zod.string().optional()
+}))
+})
+
+export const SyncSourceRowsResponse = zod.object({
+  "synced": zod.number(),
+  "errors": zod.number(),
+  "ids": zod.array(zod.number()).optional()
+})
+
+
+export const ListRatingsResponseItem = zod.object({
+  "id": zod.number(),
+  "localId": zod.string(),
+  "productLocalId": zod.string(),
+  "locationLocalId": zod.string().nullish(),
+  "metric": zod.string(),
+  "value": zod.number().nullish(),
+  "notes": zod.string().nullish(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})
+export const ListRatingsResponse = zod.array(ListRatingsResponseItem)
+
+
+export const CreateRatingBody = zod.object({
+  "localId": zod.string(),
+  "productLocalId": zod.string(),
+  "locationLocalId": zod.string().optional(),
+  "metric": zod.string(),
+  "value": zod.number().optional(),
+  "notes": zod.string().optional()
+})
+
+export const CreateRatingResponse = zod.object({
+  "id": zod.number(),
+  "localId": zod.string(),
+  "productLocalId": zod.string(),
+  "locationLocalId": zod.string().nullish(),
+  "metric": zod.string(),
+  "value": zod.number().nullish(),
+  "notes": zod.string().nullish(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})
+
+
+export const SyncRatingsBody = zod.object({
+  "entries": zod.array(zod.object({
+  "localId": zod.string(),
+  "productLocalId": zod.string(),
+  "locationLocalId": zod.string().optional(),
+  "metric": zod.string(),
+  "value": zod.number().optional(),
+  "notes": zod.string().optional()
+}))
+})
+
+export const SyncRatingsResponse = zod.object({
+  "synced": zod.number(),
+  "errors": zod.number(),
+  "ids": zod.array(zod.number()).optional()
+})
+
+
+export const ListPhotosResponseItem = zod.object({
+  "id": zod.number(),
+  "localId": zod.string(),
+  "productLocalId": zod.string().nullish(),
+  "locationLocalId": zod.string().nullish(),
+  "objectPath": zod.string(),
+  "caption": zod.string().nullish(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})
+export const ListPhotosResponse = zod.array(ListPhotosResponseItem)
+
+
+export const CreatePhotoBody = zod.object({
+  "localId": zod.string(),
+  "productLocalId": zod.string().optional(),
+  "locationLocalId": zod.string().optional(),
+  "objectPath": zod.string(),
+  "caption": zod.string().optional()
+})
+
+export const CreatePhotoResponse = zod.object({
+  "id": zod.number(),
+  "localId": zod.string(),
+  "productLocalId": zod.string().nullish(),
+  "locationLocalId": zod.string().nullish(),
+  "objectPath": zod.string(),
+  "caption": zod.string().nullish(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})
+
+
+export const SyncPhotosBody = zod.object({
+  "entries": zod.array(zod.object({
+  "localId": zod.string(),
+  "productLocalId": zod.string().optional(),
+  "locationLocalId": zod.string().optional(),
+  "objectPath": zod.string(),
+  "caption": zod.string().optional()
+}))
+})
+
+export const SyncPhotosResponse = zod.object({
+  "synced": zod.number(),
+  "errors": zod.number(),
+  "ids": zod.array(zod.number()).optional()
+})
 
 
 /**

@@ -8,6 +8,7 @@
 
 export interface CottonEntryInput {
   localId?: string;
+  locationLocalId?: string;
   crop: string;
   company?: string;
   varietyName: string;

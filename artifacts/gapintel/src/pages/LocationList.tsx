@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { useLocalLocations, type LocationCrop, type LocationLocal } from "@/hooks/use-local-locations";
 import { useLocalPendingEntries } from "@/hooks/use-local-entries";
 import { useLocalPendingSoybeanEntries } from "@/hooks/use-local-soybean-entries";
+import { usePendingSyncDeletions } from "@/hooks/use-sync-deletions";
 import cornIcon from "@assets/Corn_1787870391481.png";
 import soybeanIcon from "@assets/Soybean_1787870391484.png";
 
@@ -75,18 +76,21 @@ export function LocationList() {
   const { data: soybeanServer = [], isLoading: soybeanLoading } = useListSoybeanEntries();
   const { data: cornPending = [] } = useLocalPendingEntries();
   const { data: soybeanPending = [] } = useLocalPendingSoybeanEntries();
+  const pendingDeletions = usePendingSyncDeletions();
 
   const icon = crop === "corn" ? cornIcon : soybeanIcon;
   const cropLabel = crop === "corn" ? "Corn" : "Soybean";
-  const serverEntries: Record<string, any>[] = crop === "corn" ? cornServer : soybeanServer;
+  const serverEntries: Record<string, any>[] = (crop === "corn" ? cornServer : soybeanServer)
+    .filter((entry) => !pendingDeletions.has(`${crop}:${entry.localId}`));
   const pendingEntries: Record<string, any>[] = crop === "corn" ? cornPending : soybeanPending;
   const isLoading = locationsLoading || (crop === "corn" ? cornLoading : soybeanLoading);
 
   const locations = useMemo(() => {
     const cards = new Map<string, LocationCardModel>();
+    const idsByName = new Map<string, string>();
 
     for (const location of localLocations) {
-      cards.set(location.locationName.trim().toLowerCase(), {
+      cards.set(location.localId, {
         id: location.localId,
         name: location.locationName,
         brand: location.brandSupplierName,
@@ -95,6 +99,7 @@ export function LocationList() {
         completedCount: 0,
         status: location.syncStatus,
       });
+      idsByName.set(location.locationName.trim().toLowerCase(), location.localId);
     }
 
     const serverIds = new Set(serverEntries.map((entry) => entry.localId).filter(Boolean));
@@ -105,8 +110,12 @@ export function LocationList() {
 
     for (const entry of allEntries) {
       const name = String(entry.location || "Unassigned location").trim();
-      const key = name.toLowerCase();
-      const existing = cards.get(key);
+      const nameKey = name.toLowerCase();
+      const stableLocationId = typeof entry.locationLocalId === "string" ? entry.locationLocalId : null;
+      const cardId = stableLocationId && cards.has(stableLocationId)
+        ? stableLocationId
+        : idsByName.get(nameKey);
+      const existing = cardId ? cards.get(cardId) : undefined;
       const entryStatus: LocationStatus = entry.syncStatus === "pending" ? "pending" : "synced";
       const brand = String(entry.supplier || entry.company || "No brand listed");
       const createdAt = String(entry.createdAt || new Date().toISOString());
@@ -116,8 +125,9 @@ export function LocationList() {
         if (hasObservationData(entry)) existing.completedCount += 1;
         if (entryStatus === "pending" && existing.status === "synced") existing.status = "pending";
       } else {
-        cards.set(key, {
-          id: `legacy-${encodeURIComponent(name)}`,
+        const legacyId = `legacy-${encodeURIComponent(name)}`;
+        cards.set(legacyId, {
+          id: legacyId,
           name,
           brand,
           createdAt,
@@ -125,6 +135,7 @@ export function LocationList() {
           completedCount: hasObservationData(entry) ? 1 : 0,
           status: entryStatus,
         });
+        idsByName.set(nameKey, legacyId);
       }
     }
 

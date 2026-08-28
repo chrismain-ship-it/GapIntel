@@ -8,6 +8,7 @@
 
 export interface SoybeanEntryInput {
   localId?: string;
+  locationLocalId?: string;
   crop: string;
   supplier?: string;
   varietyName: string;

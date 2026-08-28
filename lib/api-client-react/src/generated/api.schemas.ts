@@ -21,6 +21,8 @@ export interface CornEntry {
   id: number;
   /** @nullable */
   localId?: string | null;
+  /** @nullable */
+  locationLocalId?: string | null;
   crop: string;
   /** @nullable */
   supplier?: string | null;
@@ -102,6 +104,7 @@ export interface CornEntry {
 
 export interface CornEntryInput {
   localId?: string;
+  locationLocalId?: string;
   crop: string;
   supplier?: string;
   hybridName: string;
@@ -143,6 +146,7 @@ export interface CornEntryInput {
 }
 
 export interface CornEntryUpdate {
+  locationLocalId?: string;
   supplier?: string;
   hybridName?: string;
   traits?: string;
@@ -211,6 +215,8 @@ export interface SoybeanEntry {
   id: number;
   /** @nullable */
   localId?: string | null;
+  /** @nullable */
+  locationLocalId?: string | null;
   crop: string;
   /** @nullable */
   supplier?: string | null;
@@ -282,6 +288,7 @@ export interface SoybeanEntry {
 
 export interface SoybeanEntryInput {
   localId?: string;
+  locationLocalId?: string;
   crop: string;
   supplier?: string;
   varietyName: string;
@@ -318,6 +325,7 @@ export interface SoybeanEntryInput {
 }
 
 export interface SoybeanEntryUpdate {
+  locationLocalId?: string;
   varietyName?: string;
   supplier?: string;
   maturity?: number;
@@ -371,6 +379,8 @@ export interface CottonEntry {
   id: number;
   /** @nullable */
   localId?: string | null;
+  /** @nullable */
+  locationLocalId?: string | null;
   crop: string;
   /** @nullable */
   company?: string | null;
@@ -452,6 +462,7 @@ export interface CottonEntry {
 
 export interface CottonEntryInput {
   localId?: string;
+  locationLocalId?: string;
   crop: string;
   company?: string;
   varietyName: string;
@@ -493,6 +504,7 @@ export interface CottonEntryInput {
 }
 
 export interface CottonEntryUpdate {
+  locationLocalId?: string;
   company?: string;
   varietyName?: string;
   herbicidePkg?: string;
@@ -556,6 +568,206 @@ export interface RequestUploadUrlInput {
 export interface UploadUrlResult {
   uploadURL: string;
   objectPath: string;
+}
+
+export type LocationCrop = typeof LocationCrop[keyof typeof LocationCrop];
+
+
+export const LocationCrop = {
+  corn: 'corn',
+  soybean: 'soybean',
+} as const;
+
+export interface Location {
+  id: number;
+  localId: string;
+  crop: LocationCrop;
+  brandSupplierName: string;
+  locationName: string;
+  /** @nullable */
+  latitude: number | null;
+  /** @nullable */
+  longitude: number | null;
+  /** @nullable */
+  gpsAccuracyM?: number | null;
+  /** @nullable */
+  observationDate?: string | null;
+  /** @nullable */
+  observer?: string | null;
+  /** @nullable */
+  county?: string | null;
+  /** @nullable */
+  state?: string | null;
+  /** @nullable */
+  locationNotes?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type LocationInputCrop = typeof LocationInputCrop[keyof typeof LocationInputCrop];
+
+
+export const LocationInputCrop = {
+  corn: 'corn',
+  soybean: 'soybean',
+} as const;
+
+export interface LocationInput {
+  localId: string;
+  crop: LocationInputCrop;
+  brandSupplierName: string;
+  locationName: string;
+  /** @nullable */
+  latitude: number | null;
+  /** @nullable */
+  longitude: number | null;
+  /** @nullable */
+  gpsAccuracyM?: number | null;
+  /** @nullable */
+  observationDate?: string | null;
+  /** @nullable */
+  observer?: string | null;
+  /** @nullable */
+  county?: string | null;
+  /** @nullable */
+  state?: string | null;
+  /** @nullable */
+  locationNotes?: string | null;
+}
+
+export interface LocationSyncInput {
+  entries: LocationInput[];
+}
+
+export interface Product {
+  id: number;
+  localId: string;
+  crop: string;
+  name: string;
+  /** @nullable */
+  supplier?: string | null;
+  /** @nullable */
+  locationLocalId?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ProductInput {
+  localId: string;
+  crop: string;
+  name: string;
+  supplier?: string;
+  locationLocalId?: string;
+}
+
+export interface ProductSyncInput {
+  entries: ProductInput[];
+}
+
+export interface SourceImport {
+  id: number;
+  localId: string;
+  sourceName: string;
+  /** @nullable */
+  sourceType?: string | null;
+  /** @nullable */
+  importedAt?: string | null;
+  /** @nullable */
+  metadata?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SourceImportInput {
+  localId: string;
+  sourceName: string;
+  sourceType?: string;
+  importedAt?: string;
+  metadata?: string;
+}
+
+export interface SourceImportSyncInput {
+  entries: SourceImportInput[];
+}
+
+export interface SourceRow {
+  id: number;
+  localId: string;
+  sourceImportLocalId: string;
+  /** @nullable */
+  productLocalId?: string | null;
+  /** @nullable */
+  rowNumber?: number | null;
+  /** @nullable */
+  payload?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SourceRowInput {
+  localId: string;
+  sourceImportLocalId: string;
+  productLocalId?: string;
+  rowNumber?: number;
+  payload?: string;
+}
+
+export interface SourceRowSyncInput {
+  entries: SourceRowInput[];
+}
+
+export interface Rating {
+  id: number;
+  localId: string;
+  productLocalId: string;
+  /** @nullable */
+  locationLocalId?: string | null;
+  metric: string;
+  /** @nullable */
+  value?: number | null;
+  /** @nullable */
+  notes?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface RatingInput {
+  localId: string;
+  productLocalId: string;
+  locationLocalId?: string;
+  metric: string;
+  value?: number;
+  notes?: string;
+}
+
+export interface RatingSyncInput {
+  entries: RatingInput[];
+}
+
+export interface Photo {
+  id: number;
+  localId: string;
+  /** @nullable */
+  productLocalId?: string | null;
+  /** @nullable */
+  locationLocalId?: string | null;
+  objectPath: string;
+  /** @nullable */
+  caption?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PhotoInput {
+  localId: string;
+  productLocalId?: string;
+  locationLocalId?: string;
+  objectPath: string;
+  caption?: string;
+}
+
+export interface PhotoSyncInput {
+  entries: PhotoInput[];
 }
 
 export type ListCornEntriesParams = {

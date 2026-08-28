@@ -7,6 +7,7 @@
  */
 
 export interface CornEntryUpdate {
+  locationLocalId?: string;
   supplier?: string;
   hybridName?: string;
   traits?: string;

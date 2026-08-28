@@ -16,10 +16,15 @@ import { useState, useMemo } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import soybeanIcon from "@assets/Soybean_1787870391484.png";
+import { usePendingSyncDeletions } from "@/hooks/use-sync-deletions";
 
 export function SoybeanList() {
   const queryClient = useQueryClient();
-  const { data: serverEntries = [], isLoading } = useListSoybeanEntries();
+  const { data: rawServerEntries = [], isLoading } = useListSoybeanEntries();
+  const pendingDeletions = usePendingSyncDeletions();
+  const serverEntries = rawServerEntries.filter(
+    (entry) => !pendingDeletions.has(`soybean:${entry.localId}`),
+  );
   const { data: pendingEntries = [] } = useLocalPendingSoybeanEntries();
   const syncMutation = useSyncSoybeanEntries();
   const markSynced = useMarkSoybeanSynced();

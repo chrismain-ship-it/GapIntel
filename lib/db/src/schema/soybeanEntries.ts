@@ -11,7 +11,8 @@ import { z } from "zod/v4";
 
 export const soybeanEntriesTable = pgTable("soybean_entries", {
   id: serial("id").primaryKey(),
-  localId: text("local_id"),
+  localId: text("local_id").unique(),
+  locationLocalId: text("location_local_id"),
   crop: text("crop").notNull().default("soybean"),
   supplier: text("supplier"),
   varietyName: text("variety_name").notNull(),

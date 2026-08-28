@@ -18,6 +18,8 @@ tags:
     description: Soybean variety entries
   - name: storage
     description: File storage
+  - name: normalized-data
+    description: Shared locations, products, and imported source data
 paths:
   /healthz:
     get:
@@ -504,6 +506,124 @@ paths:
         "404":
           description: Not found
 
+  /locations:
+    get:
+      operationId: listLocations
+      tags: [normalized-data]
+      responses:
+        "200": { description: Locations, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Location" } } } } }
+    post:
+      operationId: createLocation
+      tags: [normalized-data]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/LocationInput" } } } }
+      responses:
+        "201": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/Location" } } } }
+  /locations/sync:
+    post:
+      operationId: syncLocations
+      tags: [normalized-data]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/LocationSyncInput" } } } }
+      responses:
+        "200": { description: Sync result, content: { application/json: { schema: { $ref: "#/components/schemas/SyncResult" } } } }
+  /locations/{localId}:
+    get:
+      operationId: getLocation
+      tags: [normalized-data]
+      parameters: [{ name: localId, in: path, required: true, schema: { type: string } }]
+      responses:
+        "200": { description: Location, content: { application/json: { schema: { $ref: "#/components/schemas/Location" } } } }
+        "404": { description: Not found }
+
+  /products:
+    get:
+      operationId: listProducts
+      tags: [normalized-data]
+      responses:
+        "200": { description: Products, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Product" } } } } }
+    post:
+      operationId: createProduct
+      tags: [normalized-data]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/ProductInput" } } } }
+      responses:
+        "201": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/Product" } } } }
+  /products/sync:
+    post:
+      operationId: syncProducts
+      tags: [normalized-data]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/ProductSyncInput" } } } }
+      responses:
+        "200": { description: Sync result, content: { application/json: { schema: { $ref: "#/components/schemas/SyncResult" } } } }
+
+  /sync-records/{entityType}/{localId}:
+    delete:
+      operationId: deleteSyncedRecord
+      tags: [normalized-data]
+      parameters:
+        - { name: entityType, in: path, required: true, schema: { type: string, enum: [location, corn, soybean, cotton] } }
+        - { name: localId, in: path, required: true, schema: { type: string } }
+      responses:
+        "204": { description: Record and normalized dependents deleted }
+
+  /source-imports:
+    get:
+      operationId: listSourceImports
+      tags: [normalized-data]
+      responses:
+        "200": { description: Source imports, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/SourceImport" } } } } }
+    post:
+      operationId: createSourceImport
+      tags: [normalized-data]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/SourceImportInput" } } } }
+      responses:
+        "201": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/SourceImport" } } } }
+  /source-imports/sync:
+    post: { operationId: syncSourceImports, tags: [normalized-data], requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/SourceImportSyncInput" } } } }, responses: { "200": { description: Sync result, content: { application/json: { schema: { $ref: "#/components/schemas/SyncResult" } } } } } }
+
+  /source-rows:
+    get:
+      operationId: listSourceRows
+      tags: [normalized-data]
+      responses:
+        "200": { description: Source rows, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/SourceRow" } } } } }
+    post:
+      operationId: createSourceRow
+      tags: [normalized-data]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/SourceRowInput" } } } }
+      responses:
+        "201": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/SourceRow" } } } }
+  /source-rows/sync:
+    post: { operationId: syncSourceRows, tags: [normalized-data], requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/SourceRowSyncInput" } } } }, responses: { "200": { description: Sync result, content: { application/json: { schema: { $ref: "#/components/schemas/SyncResult" } } } } } }
+
+  /ratings:
+    get:
+      operationId: listRatings
+      tags: [normalized-data]
+      responses:
+        "200": { description: Ratings, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Rating" } } } } }
+    post:
+      operationId: createRating
+      tags: [normalized-data]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/RatingInput" } } } }
+      responses:
+        "201": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/Rating" } } } }
+  /ratings/sync:
+    post: { operationId: syncRatings, tags: [normalized-data], requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/RatingSyncInput" } } } }, responses: { "200": { description: Sync result, content: { application/json: { schema: { $ref: "#/components/schemas/SyncResult" } } } } } }
+
+  /photos:
+    get:
+      operationId: listPhotos
+      tags: [normalized-data]
+      responses:
+        "200": { description: Photos, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Photo" } } } } }
+    post:
+      operationId: createPhoto
+      tags: [normalized-data]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/PhotoInput" } } } }
+      responses:
+        "201": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/Photo" } } } }
+  /photos/sync:
+    post: { operationId: syncPhotos, tags: [normalized-data], requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/PhotoSyncInput" } } } }, responses: { "200": { description: Sync result, content: { application/json: { schema: { $ref: "#/components/schemas/SyncResult" } } } } } }
+
   /storage/uploads/request-url:
     post:
       operationId: requestUploadUrl
@@ -570,6 +690,8 @@ components:
         id:
           type: number
         localId:
+          type: ["string", "null"]
+        locationLocalId:
           type: ["string", "null"]
         crop:
           type: string
@@ -662,6 +784,8 @@ components:
       properties:
         localId:
           type: string
+        locationLocalId:
+          type: string
         crop:
           type: string
         supplier:
@@ -744,6 +868,8 @@ components:
     CornEntryUpdate:
       type: object
       properties:
+        locationLocalId:
+          type: string
         supplier:
           type: string
         hybridName:
@@ -882,6 +1008,8 @@ components:
           type: number
         localId:
           type: ["string", "null"]
+        locationLocalId:
+          type: ["string", "null"]
         crop:
           type: string
         supplier:
@@ -963,6 +1091,8 @@ components:
       properties:
         localId:
           type: string
+        locationLocalId:
+          type: string
         crop:
           type: string
         supplier:
@@ -1035,6 +1165,8 @@ components:
     SoybeanEntryUpdate:
       type: object
       properties:
+        locationLocalId:
+          type: string
         varietyName:
           type: string
         supplier:
@@ -1143,6 +1275,8 @@ components:
           type: number
         localId:
           type: ["string", "null"]
+        locationLocalId:
+          type: ["string", "null"]
         crop:
           type: string
         company:
@@ -1234,6 +1368,8 @@ components:
       properties:
         localId:
           type: string
+        locationLocalId:
+          type: string
         crop:
           type: string
         company:
@@ -1316,6 +1452,8 @@ components:
     CottonEntryUpdate:
       type: object
       properties:
+        locationLocalId:
+          type: string
         company:
           type: string
         varietyName:
@@ -1445,3 +1583,81 @@ components:
           type: string
         objectPath:
           type: string
+
+    Location:
+      type: object
+      required: [id, localId, crop, brandSupplierName, locationName, latitude, longitude, createdAt, updatedAt]
+      properties: { id: { type: number }, localId: { type: string }, crop: { type: string, enum: [corn, soybean] }, brandSupplierName: { type: string }, locationName: { type: string }, latitude: { type: [number, "null"] }, longitude: { type: [number, "null"] }, gpsAccuracyM: { type: [number, "null"] }, observationDate: { type: [string, "null"] }, observer: { type: [string, "null"] }, county: { type: [string, "null"] }, state: { type: [string, "null"] }, locationNotes: { type: [string, "null"] }, createdAt: { type: string }, updatedAt: { type: string } }
+    LocationInput:
+      type: object
+      required: [localId, crop, brandSupplierName, locationName, latitude, longitude]
+      properties: { localId: { type: string }, crop: { type: string, enum: [corn, soybean] }, brandSupplierName: { type: string }, locationName: { type: string }, latitude: { type: [number, "null"] }, longitude: { type: [number, "null"] }, gpsAccuracyM: { type: [number, "null"] }, observationDate: { type: [string, "null"] }, observer: { type: [string, "null"] }, county: { type: [string, "null"] }, state: { type: [string, "null"] }, locationNotes: { type: [string, "null"] } }
+    LocationSyncInput:
+      type: object
+      required: [entries]
+      properties: { entries: { type: array, items: { $ref: "#/components/schemas/LocationInput" } } }
+
+    Product:
+      type: object
+      required: [id, localId, crop, name, createdAt, updatedAt]
+      properties: { id: { type: number }, localId: { type: string }, crop: { type: string }, name: { type: string }, supplier: { type: [string, "null"] }, locationLocalId: { type: [string, "null"] }, createdAt: { type: string }, updatedAt: { type: string } }
+    ProductInput:
+      type: object
+      required: [localId, crop, name]
+      properties: { localId: { type: string }, crop: { type: string }, name: { type: string }, supplier: { type: string }, locationLocalId: { type: string } }
+    ProductSyncInput:
+      type: object
+      required: [entries]
+      properties: { entries: { type: array, items: { $ref: "#/components/schemas/ProductInput" } } }
+
+    SourceImport:
+      type: object
+      required: [id, localId, sourceName, createdAt, updatedAt]
+      properties: { id: { type: number }, localId: { type: string }, sourceName: { type: string }, sourceType: { type: [string, "null"] }, importedAt: { type: [string, "null"] }, metadata: { type: [string, "null"] }, createdAt: { type: string }, updatedAt: { type: string } }
+    SourceImportInput:
+      type: object
+      required: [localId, sourceName]
+      properties: { localId: { type: string }, sourceName: { type: string }, sourceType: { type: string }, importedAt: { type: string, format: date-time }, metadata: { type: string } }
+    SourceImportSyncInput:
+      type: object
+      required: [entries]
+      properties: { entries: { type: array, items: { $ref: "#/components/schemas/SourceImportInput" } } }
+
+    SourceRow:
+      type: object
+      required: [id, localId, sourceImportLocalId, createdAt, updatedAt]
+      properties: { id: { type: number }, localId: { type: string }, sourceImportLocalId: { type: string }, productLocalId: { type: [string, "null"] }, rowNumber: { type: [number, "null"] }, payload: { type: [string, "null"] }, createdAt: { type: string }, updatedAt: { type: string } }
+    SourceRowInput:
+      type: object
+      required: [localId, sourceImportLocalId]
+      properties: { localId: { type: string }, sourceImportLocalId: { type: string }, productLocalId: { type: string }, rowNumber: { type: number }, payload: { type: string } }
+    SourceRowSyncInput:
+      type: object
+      required: [entries]
+      properties: { entries: { type: array, items: { $ref: "#/components/schemas/SourceRowInput" } } }
+
+    Rating:
+      type: object
+      required: [id, localId, productLocalId, metric, createdAt, updatedAt]
+      properties: { id: { type: number }, localId: { type: string }, productLocalId: { type: string }, locationLocalId: { type: [string, "null"] }, metric: { type: string }, value: { type: [number, "null"] }, notes: { type: [string, "null"] }, createdAt: { type: string }, updatedAt: { type: string } }
+    RatingInput:
+      type: object
+      required: [localId, productLocalId, metric]
+      properties: { localId: { type: string }, productLocalId: { type: string }, locationLocalId: { type: string }, metric: { type: string }, value: { type: number }, notes: { type: string } }
+    RatingSyncInput:
+      type: object
+      required: [entries]
+      properties: { entries: { type: array, items: { $ref: "#/components/schemas/RatingInput" } } }
+
+    Photo:
+      type: object
+      required: [id, localId, objectPath, createdAt, updatedAt]
+      properties: { id: { type: number }, localId: { type: string }, productLocalId: { type: [string, "null"] }, locationLocalId: { type: [string, "null"] }, objectPath: { type: string }, caption: { type: [string, "null"] }, createdAt: { type: string }, updatedAt: { type: string } }
+    PhotoInput:
+      type: object
+      required: [localId, objectPath]
+      properties: { localId: { type: string }, productLocalId: { type: string }, locationLocalId: { type: string }, objectPath: { type: string }, caption: { type: string } }
+    PhotoSyncInput:
+      type: object
+      required: [entries]
+      properties: { entries: { type: array, items: { $ref: "#/components/schemas/PhotoInput" } } }

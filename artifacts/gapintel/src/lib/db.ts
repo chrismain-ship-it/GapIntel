@@ -1,7 +1,37 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 
+export type SyncEntityType = "location" | "corn" | "soybean" | "cotton";
+export type SyncQueueStatus = "pending" | "syncing" | "failed";
+
+export type SyncQueueItem = {
+  id: string;
+  entityType: SyncEntityType;
+  localId: string;
+  recordUpdatedAt: string;
+  operation: "upsert" | "delete";
+  status: SyncQueueStatus;
+  attempts: number;
+  lastError: string | null;
+  nextRetryAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type SyncSummary = {
+  pending: number;
+  failed: number;
+  syncing: number;
+  lastError: string | null;
+};
+
+type SyncMetadata = {
+  lastSyncError?: string | null;
+  syncAttempts?: number;
+  lastSyncAttemptAt?: string | null;
+};
+
 // ─── Corn ─────────────────────────────────────────────────────────────────────
-export type CornEntryLocal = {
+export type CornEntryLocal = SyncMetadata & {
   localId: string;
   crop: string;
   supplier?: string | null;
@@ -41,6 +71,7 @@ export type CornEntryLocal = {
   city?: string | null;
   state?: string | null;
   soilTexture?: string | null;
+  locationLocalId?: string | null;
   syncStatus: "pending" | "synced" | "error";
   serverId: number | null;
   createdAt: string;
@@ -48,7 +79,7 @@ export type CornEntryLocal = {
 };
 
 // ─── Soybean ──────────────────────────────────────────────────────────────────
-export type SoybeanEntryLocal = {
+export type SoybeanEntryLocal = SyncMetadata & {
   localId: string;
   crop: string;
   supplier?: string | null;
@@ -83,6 +114,7 @@ export type SoybeanEntryLocal = {
   city?: string | null;
   state?: string | null;
   soilTexture?: string | null;
+  locationLocalId?: string | null;
   syncStatus: "pending" | "synced" | "error";
   serverId: number | null;
   createdAt: string;
@@ -90,7 +122,7 @@ export type SoybeanEntryLocal = {
 };
 
 // ─── Cotton ───────────────────────────────────────────────────────────────────
-export type CottonEntryLocal = {
+export type CottonEntryLocal = SyncMetadata & {
   localId: string;
   crop: string;
   company?: string | null;
@@ -130,6 +162,7 @@ export type CottonEntryLocal = {
   city?: string | null;
   state?: string | null;
   soilTexture?: string | null;
+  locationLocalId?: string | null;
   syncStatus: "pending" | "synced" | "error";
   serverId: number | null;
   createdAt: string;
@@ -139,7 +172,7 @@ export type CottonEntryLocal = {
 // ─── Locations ────────────────────────────────────────────────────────────────
 export type LocationCrop = "corn" | "soybean";
 
-export type LocationLocal = {
+export type LocationLocal = SyncMetadata & {
   localId: string;
   crop: LocationCrop;
   brandSupplierName: string;
@@ -180,13 +213,51 @@ interface GapIntelDB extends DBSchema {
     value: LocationLocal;
     indexes: { 'by-crop': string; 'by-syncStatus': string; 'by-createdAt': string };
   };
+  syncQueue: {
+    key: string;
+    value: SyncQueueItem;
+    indexes: { 'by-status': string; 'by-entityType': string; 'by-updatedAt': string };
+  };
 }
 
 let dbPromise: Promise<IDBPDatabase<GapIntelDB>> | null = null;
 
+function queueId(entityType: SyncEntityType, localId: string) {
+  return `${entityType}:${localId}`;
+}
+
+function createQueueItem(
+  entityType: SyncEntityType,
+  localId: string,
+  recordUpdatedAt: string,
+  operation: "upsert" | "delete" = "upsert",
+): SyncQueueItem {
+  const now = new Date().toISOString();
+  return {
+    id: queueId(entityType, localId),
+    entityType,
+    localId,
+    recordUpdatedAt,
+    operation,
+    status: "pending",
+    attempts: 0,
+    lastError: null,
+    nextRetryAt: null,
+    createdAt: now,
+    updatedAt: now,
+  };
+}
+
+function emitSyncChange() {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent("gapintel-sync-change"));
+  }
+}
+
 async function getDB() {
   if (!dbPromise) {
-    dbPromise = openDB<GapIntelDB>('GapIntelDB', 4, {
+    let shouldMigrateLegacyQueue = false;
+    dbPromise = openDB<GapIntelDB>('GapIntelDB', 7, {
       upgrade(db, oldVersion) {
         if (oldVersion < 1) {
           if (!db.objectStoreNames.contains('cornEntries')) {
@@ -217,7 +288,43 @@ async function getDB() {
             store.createIndex('by-createdAt', 'createdAt');
           }
         }
+        if (oldVersion < 5 && !db.objectStoreNames.contains("syncQueue")) {
+          shouldMigrateLegacyQueue = oldVersion > 0;
+          const queue = db.createObjectStore("syncQueue", { keyPath: "id" });
+          queue.createIndex("by-status", "status");
+          queue.createIndex("by-entityType", "entityType");
+          queue.createIndex("by-updatedAt", "updatedAt");
+        }
+        if (oldVersion >= 5 && oldVersion < 7) shouldMigrateLegacyQueue = true;
       },
+    }).then(async (db) => {
+      if (!shouldMigrateLegacyQueue) return db;
+      const stores: Array<{
+        name: "locations" | "cornEntries" | "soybeanEntries" | "cottonEntries";
+        type: SyncEntityType;
+      }> = [
+        { name: "locations", type: "location" },
+        { name: "cornEntries", type: "corn" },
+        { name: "soybeanEntries", type: "soybean" },
+        { name: "cottonEntries", type: "cotton" },
+      ];
+      const tx = db.transaction(
+        ["locations", "cornEntries", "soybeanEntries", "cottonEntries", "syncQueue"],
+        "readwrite",
+      );
+      const queue = tx.objectStore("syncQueue");
+      for (const store of stores) {
+        const records = await tx.objectStore(store.name).getAll();
+        for (const record of records) {
+          const value = record as { localId: string; syncStatus: string; updatedAt: string };
+          if (value.syncStatus === "synced") continue;
+          const item = createQueueItem(store.type, value.localId, value.updatedAt);
+          if (value.syncStatus === "error" || value.syncStatus === "failed") item.status = "failed";
+          await queue.put(item);
+        }
+      }
+      await tx.done;
+      return db;
     });
   }
   return dbPromise;
@@ -244,20 +351,90 @@ export async function getLocation(localId: string): Promise<LocationLocal | unde
 
 export async function saveLocation(location: LocationLocal): Promise<string> {
   const db = await getDB();
-  await db.put("locations", location);
+  const tx = db.transaction(["locations", "syncQueue"], "readwrite");
+  await tx.objectStore("locations").put(location);
+  if (location.syncStatus !== "synced") {
+    await tx.objectStore("syncQueue").put(createQueueItem("location", location.localId, location.updatedAt));
+  }
+  await tx.done;
+  emitSyncChange();
   return location.localId;
 }
 
 export async function deleteLocation(localId: string): Promise<void> {
   const db = await getDB();
-  await db.delete("locations", localId);
+  const tx = db.transaction(["locations", "syncQueue"], "readwrite");
+  const location = await tx.objectStore("locations").get(localId);
+  await tx.objectStore("locations").delete(localId);
+  if (location) {
+    await tx.objectStore("syncQueue").put(
+      createQueueItem("location", localId, new Date().toISOString(), "delete"),
+    );
+  } else {
+    await tx.objectStore("syncQueue").delete(queueId("location", localId));
+  }
+  await tx.done;
+  emitSyncChange();
 }
 
 export async function getPendingLocations(): Promise<LocationLocal[]> {
   const db = await getDB();
   const tx = db.transaction("locations", "readonly");
-  const pending = await tx.objectStore("locations").index("by-syncStatus").getAll("pending");
-  return pending;
+  const store = tx.objectStore("locations");
+  const [pending, localOnly, failed] = await Promise.all([
+    store.index("by-syncStatus").getAll("pending"),
+    store.index("by-syncStatus").getAll("local_only"),
+    store.index("by-syncStatus").getAll("failed"),
+  ]);
+  return [...pending, ...localOnly, ...failed];
+}
+
+export async function markLocationAsSynced(
+  localId: string,
+  serverId: number,
+  expectedUpdatedAt?: string,
+): Promise<void> {
+  const db = await getDB();
+  const tx = db.transaction(["locations", "syncQueue"], "readwrite");
+  const location = await tx.objectStore("locations").get(localId);
+  if (location && expectedUpdatedAt && location.updatedAt !== expectedUpdatedAt) {
+    await tx.objectStore("syncQueue").put(createQueueItem("location", localId, location.updatedAt));
+  } else {
+    if (location) {
+      location.syncStatus = "synced";
+      location.serverId = String(serverId);
+      location.lastSyncError = null;
+      location.updatedAt = new Date().toISOString();
+      await tx.objectStore("locations").put(location);
+    }
+    await tx.objectStore("syncQueue").delete(queueId("location", localId));
+  }
+  await tx.done;
+  emitSyncChange();
+}
+
+export type ServerLocationLike = Omit<LocationLocal, "serverId" | "syncStatus"> & {
+  id: number;
+  syncStatus?: string;
+};
+
+export async function mergeServerLocations(locations: ServerLocationLike[]): Promise<void> {
+  const db = await getDB();
+  const tx = db.transaction(["locations", "syncQueue"], "readwrite");
+  const store = tx.objectStore("locations");
+  for (const location of locations) {
+    const queued = await tx.objectStore("syncQueue").get(queueId("location", location.localId));
+    if (queued?.operation === "delete") continue;
+    const current = await store.get(location.localId);
+    if (current && current.syncStatus !== "synced") continue;
+    await store.put({
+      ...location,
+      serverId: String(location.id),
+      syncStatus: "synced",
+      lastSyncError: null,
+    });
+  }
+  await tx.done;
 }
 
 // ─── Corn CRUD ────────────────────────────────────────────────────────────────
@@ -278,28 +455,59 @@ export async function getCornEntry(localId: string): Promise<CornEntryLocal | un
 
 export async function saveCornEntry(entry: CornEntryLocal): Promise<string> {
   const db = await getDB();
-  await db.put('cornEntries', entry);
+  const tx = db.transaction(["cornEntries", "syncQueue"], "readwrite");
+  await tx.objectStore("cornEntries").put(entry);
+  if (entry.syncStatus !== "synced") {
+    await tx.objectStore("syncQueue").put(createQueueItem("corn", entry.localId, entry.updatedAt));
+  }
+  await tx.done;
+  emitSyncChange();
   return entry.localId;
 }
 
 export async function deleteCornEntry(localId: string): Promise<void> {
   const db = await getDB();
-  await db.delete('cornEntries', localId);
+  const tx = db.transaction(["cornEntries", "syncQueue"], "readwrite");
+  const entry = await tx.objectStore("cornEntries").get(localId);
+  await tx.objectStore("cornEntries").delete(localId);
+  if (entry) {
+    await tx.objectStore("syncQueue").put(
+      createQueueItem("corn", localId, new Date().toISOString(), "delete"),
+    );
+  } else {
+    await tx.objectStore("syncQueue").delete(queueId("corn", localId));
+  }
+  await tx.done;
+  emitSyncChange();
 }
 
 export async function getPendingEntries(): Promise<CornEntryLocal[]> {
   const db = await getDB();
   const tx = db.transaction('cornEntries', 'readonly');
-  return tx.objectStore('cornEntries').index('by-syncStatus').getAll('pending');
+  const store = tx.objectStore("cornEntries");
+  const [pending, errors] = await Promise.all([
+    store.index("by-syncStatus").getAll("pending"),
+    store.index("by-syncStatus").getAll("error"),
+  ]);
+  return [...pending, ...errors];
 }
 
-export async function markAsSynced(localId: string, serverId: number): Promise<void> {
+export async function markAsSynced(localId: string, serverId: number, expectedUpdatedAt?: string): Promise<void> {
   const db = await getDB();
-  const entry = await db.get('cornEntries', localId);
-  if (entry) {
-    entry.syncStatus = 'synced'; entry.serverId = serverId; entry.updatedAt = new Date().toISOString();
-    await db.put('cornEntries', entry);
+  const tx = db.transaction(["cornEntries", "syncQueue"], "readwrite");
+  const entry = await tx.objectStore("cornEntries").get(localId);
+  if (entry && expectedUpdatedAt && entry.updatedAt !== expectedUpdatedAt) {
+    await tx.objectStore("syncQueue").put(createQueueItem("corn", localId, entry.updatedAt));
+  } else {
+    if (entry) {
+      entry.syncStatus = 'synced'; entry.serverId = serverId; entry.updatedAt = new Date().toISOString();
+      entry.lastSyncError = null;
+      await tx.objectStore("cornEntries").put(entry);
+    }
+    await tx.objectStore("syncQueue").delete(queueId("corn", localId));
   }
+  await tx.done;
+  emitSyncChange();
 }
 
 export async function clearLocalData(): Promise<void> {
@@ -332,28 +540,63 @@ export async function getSoybeanEntry(localId: string): Promise<SoybeanEntryLoca
 
 export async function saveSoybeanEntry(entry: SoybeanEntryLocal): Promise<string> {
   const db = await getDB();
-  await db.put('soybeanEntries', entry);
+  const tx = db.transaction(["soybeanEntries", "syncQueue"], "readwrite");
+  await tx.objectStore("soybeanEntries").put(entry);
+  if (entry.syncStatus !== "synced") {
+    await tx.objectStore("syncQueue").put(createQueueItem("soybean", entry.localId, entry.updatedAt));
+  }
+  await tx.done;
+  emitSyncChange();
   return entry.localId;
 }
 
 export async function deleteSoybeanEntry(localId: string): Promise<void> {
   const db = await getDB();
-  await db.delete('soybeanEntries', localId);
+  const tx = db.transaction(["soybeanEntries", "syncQueue"], "readwrite");
+  const entry = await tx.objectStore("soybeanEntries").get(localId);
+  await tx.objectStore("soybeanEntries").delete(localId);
+  if (entry) {
+    await tx.objectStore("syncQueue").put(
+      createQueueItem("soybean", localId, new Date().toISOString(), "delete"),
+    );
+  } else {
+    await tx.objectStore("syncQueue").delete(queueId("soybean", localId));
+  }
+  await tx.done;
+  emitSyncChange();
 }
 
 export async function getPendingSoybeanEntries(): Promise<SoybeanEntryLocal[]> {
   const db = await getDB();
   const tx = db.transaction('soybeanEntries', 'readonly');
-  return tx.objectStore('soybeanEntries').index('by-syncStatus').getAll('pending');
+  const store = tx.objectStore("soybeanEntries");
+  const [pending, errors] = await Promise.all([
+    store.index("by-syncStatus").getAll("pending"),
+    store.index("by-syncStatus").getAll("error"),
+  ]);
+  return [...pending, ...errors];
 }
 
-export async function markSoybeanAsSynced(localId: string, serverId: number): Promise<void> {
+export async function markSoybeanAsSynced(
+  localId: string,
+  serverId: number,
+  expectedUpdatedAt?: string,
+): Promise<void> {
   const db = await getDB();
-  const entry = await db.get('soybeanEntries', localId);
-  if (entry) {
-    entry.syncStatus = 'synced'; entry.serverId = serverId; entry.updatedAt = new Date().toISOString();
-    await db.put('soybeanEntries', entry);
+  const tx = db.transaction(["soybeanEntries", "syncQueue"], "readwrite");
+  const entry = await tx.objectStore("soybeanEntries").get(localId);
+  if (entry && expectedUpdatedAt && entry.updatedAt !== expectedUpdatedAt) {
+    await tx.objectStore("syncQueue").put(createQueueItem("soybean", localId, entry.updatedAt));
+  } else {
+    if (entry) {
+      entry.syncStatus = 'synced'; entry.serverId = serverId; entry.updatedAt = new Date().toISOString();
+      entry.lastSyncError = null;
+      await tx.objectStore("soybeanEntries").put(entry);
+    }
+    await tx.objectStore("syncQueue").delete(queueId("soybean", localId));
   }
+  await tx.done;
+  emitSyncChange();
 }
 
 export async function clearSoybeanLocalData(): Promise<void> {
@@ -386,28 +629,63 @@ export async function getCottonEntry(localId: string): Promise<CottonEntryLocal 
 
 export async function saveCottonEntry(entry: CottonEntryLocal): Promise<string> {
   const db = await getDB();
-  await db.put('cottonEntries', entry);
+  const tx = db.transaction(["cottonEntries", "syncQueue"], "readwrite");
+  await tx.objectStore("cottonEntries").put(entry);
+  if (entry.syncStatus !== "synced") {
+    await tx.objectStore("syncQueue").put(createQueueItem("cotton", entry.localId, entry.updatedAt));
+  }
+  await tx.done;
+  emitSyncChange();
   return entry.localId;
 }
 
 export async function deleteCottonEntry(localId: string): Promise<void> {
   const db = await getDB();
-  await db.delete('cottonEntries', localId);
+  const tx = db.transaction(["cottonEntries", "syncQueue"], "readwrite");
+  const entry = await tx.objectStore("cottonEntries").get(localId);
+  await tx.objectStore("cottonEntries").delete(localId);
+  if (entry) {
+    await tx.objectStore("syncQueue").put(
+      createQueueItem("cotton", localId, new Date().toISOString(), "delete"),
+    );
+  } else {
+    await tx.objectStore("syncQueue").delete(queueId("cotton", localId));
+  }
+  await tx.done;
+  emitSyncChange();
 }
 
 export async function getPendingCottonEntries(): Promise<CottonEntryLocal[]> {
   const db = await getDB();
   const tx = db.transaction('cottonEntries', 'readonly');
-  return tx.objectStore('cottonEntries').index('by-syncStatus').getAll('pending');
+  const store = tx.objectStore("cottonEntries");
+  const [pending, errors] = await Promise.all([
+    store.index("by-syncStatus").getAll("pending"),
+    store.index("by-syncStatus").getAll("error"),
+  ]);
+  return [...pending, ...errors];
 }
 
-export async function markCottonAsSynced(localId: string, serverId: number): Promise<void> {
+export async function markCottonAsSynced(
+  localId: string,
+  serverId: number,
+  expectedUpdatedAt?: string,
+): Promise<void> {
   const db = await getDB();
-  const entry = await db.get('cottonEntries', localId);
-  if (entry) {
-    entry.syncStatus = 'synced'; entry.serverId = serverId; entry.updatedAt = new Date().toISOString();
-    await db.put('cottonEntries', entry);
+  const tx = db.transaction(["cottonEntries", "syncQueue"], "readwrite");
+  const entry = await tx.objectStore("cottonEntries").get(localId);
+  if (entry && expectedUpdatedAt && entry.updatedAt !== expectedUpdatedAt) {
+    await tx.objectStore("syncQueue").put(createQueueItem("cotton", localId, entry.updatedAt));
+  } else {
+    if (entry) {
+      entry.syncStatus = 'synced'; entry.serverId = serverId; entry.updatedAt = new Date().toISOString();
+      entry.lastSyncError = null;
+      await tx.objectStore("cottonEntries").put(entry);
+    }
+    await tx.objectStore("syncQueue").delete(queueId("cotton", localId));
   }
+  await tx.done;
+  emitSyncChange();
 }
 
 export async function clearCottonLocalData(): Promise<void> {
@@ -420,4 +698,146 @@ export async function importCottonEntriesBulk(entries: CottonEntryLocal[]): Prom
   const tx = db.transaction('cottonEntries', 'readwrite');
   for (const entry of entries) await tx.objectStore('cottonEntries').put(entry);
   await tx.done;
+}
+
+// ─── Background sync queue ────────────────────────────────────────────────────
+export async function getSyncQueueItems(includeFailed = false): Promise<SyncQueueItem[]> {
+  const db = await getDB();
+  const all = await db.getAllFromIndex("syncQueue", "by-updatedAt");
+  const now = Date.now();
+  return all
+    .filter((item) => {
+      if (item.status === "syncing") return false;
+      if (item.status === "failed" && !includeFailed) return false;
+      return !item.nextRetryAt || new Date(item.nextRetryAt).getTime() <= now;
+    })
+    .sort((a, b) => {
+      if (a.entityType === "location" && b.entityType !== "location") return -1;
+      if (a.entityType !== "location" && b.entityType === "location") return 1;
+      return a.createdAt.localeCompare(b.createdAt);
+    });
+}
+
+export async function getPendingDeletionIds(): Promise<string[]> {
+  const db = await getDB();
+  const all = await db.getAll("syncQueue");
+  return all
+    .filter((item) => item.operation === "delete")
+    .map((item) => `${item.entityType}:${item.localId}`);
+}
+
+export async function getSyncSummary(): Promise<SyncSummary> {
+  const db = await getDB();
+  const all = await db.getAll("syncQueue");
+  return {
+    pending: all.filter((item) => item.status === "pending").length,
+    failed: all.filter((item) => item.status === "failed").length,
+    syncing: all.filter((item) => item.status === "syncing").length,
+    lastError:
+      all
+        .filter((item) => item.lastError)
+        .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0]?.lastError ?? null,
+  };
+}
+
+export async function getSyncEntity(item: SyncQueueItem) {
+  const db = await getDB();
+  switch (item.entityType) {
+    case "location":
+      return db.get("locations", item.localId);
+    case "corn":
+      return db.get("cornEntries", item.localId);
+    case "soybean":
+      return db.get("soybeanEntries", item.localId);
+    case "cotton":
+      return db.get("cottonEntries", item.localId);
+  }
+}
+
+export async function markSyncItemSyncing(item: SyncQueueItem): Promise<boolean> {
+  const db = await getDB();
+  const tx = db.transaction("syncQueue", "readwrite");
+  const current = await tx.store.get(item.id);
+  if (!current || current.recordUpdatedAt !== item.recordUpdatedAt) {
+    await tx.done;
+    return false;
+  }
+  await tx.store.put({
+    ...item,
+    status: "syncing",
+    updatedAt: new Date().toISOString(),
+  });
+  await tx.done;
+  emitSyncChange();
+  return true;
+}
+
+export async function markSyncItemFailed(item: SyncQueueItem, error: string): Promise<void> {
+  const db = await getDB();
+  const attempts = item.attempts + 1;
+  const now = new Date();
+  const retryDelayMs = Math.min(5 * 60_000, 5_000 * 2 ** Math.min(attempts - 1, 6));
+  const tx = db.transaction(
+    ["syncQueue", item.entityType === "location" ? "locations" : `${item.entityType}Entries`],
+    "readwrite",
+  );
+  const entityStore =
+    item.entityType === "location"
+      ? tx.objectStore("locations")
+      : item.entityType === "corn"
+        ? tx.objectStore("cornEntries")
+        : item.entityType === "soybean"
+          ? tx.objectStore("soybeanEntries")
+          : tx.objectStore("cottonEntries");
+  const entity = await entityStore.get(item.localId);
+  if (entity && entity.updatedAt !== item.recordUpdatedAt) {
+    await tx.objectStore("syncQueue").put(
+      createQueueItem(item.entityType, item.localId, entity.updatedAt),
+    );
+    await tx.done;
+    emitSyncChange();
+    return;
+  }
+  if (entity) {
+    entity.syncStatus = item.entityType === "location" ? "failed" : "error";
+    entity.lastSyncError = error;
+    entity.syncAttempts = attempts;
+    entity.lastSyncAttemptAt = now.toISOString();
+    await entityStore.put(entity as never);
+  }
+  await tx.objectStore("syncQueue").put({
+    ...item,
+    status: "failed",
+    attempts,
+    lastError: error,
+    nextRetryAt: new Date(now.getTime() + retryDelayMs).toISOString(),
+    updatedAt: now.toISOString(),
+  });
+  await tx.done;
+  emitSyncChange();
+}
+
+export async function discardSyncItem(item: SyncQueueItem): Promise<void> {
+  const db = await getDB();
+  const current = await db.get("syncQueue", item.id);
+  if (current?.recordUpdatedAt === item.recordUpdatedAt) {
+    await db.delete("syncQueue", item.id);
+    emitSyncChange();
+  }
+}
+
+export async function retryFailedSyncItems(): Promise<void> {
+  const db = await getDB();
+  const failed = await db.getAllFromIndex("syncQueue", "by-status", "failed");
+  const tx = db.transaction("syncQueue", "readwrite");
+  for (const item of failed) {
+    await tx.store.put({
+      ...item,
+      status: "pending",
+      nextRetryAt: null,
+      updatedAt: new Date().toISOString(),
+    });
+  }
+  await tx.done;
+  emitSyncChange();
 }

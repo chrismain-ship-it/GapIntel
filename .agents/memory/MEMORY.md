@@ -1,2 +1,3 @@
 - [Codegen zod.int() workaround](codegen-zod-int-workaround.md) — Orval v8.23 generates zod.int() which doesn't exist in Zod v3; must sed-patch generated files after every codegen run.
 - [Multi-photo implementation](multi-photo-implementation.md) — photoPaths column is JSON-encoded text in DB; ser/des helpers in each route file handle the round-trip.
+- [Offline local mutations](offline-local-mutations.md) — TanStack mutations that only write IndexedDB must use networkMode "always" or they pause indefinitely while offline.

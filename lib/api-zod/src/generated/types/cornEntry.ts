@@ -10,6 +10,8 @@ export interface CornEntry {
   id: number;
   /** @nullable */
   localId?: string | null;
+  /** @nullable */
+  locationLocalId?: string | null;
   crop: string;
   /** @nullable */
   supplier?: string | null;

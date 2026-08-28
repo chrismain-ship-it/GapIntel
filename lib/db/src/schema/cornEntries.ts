@@ -11,7 +11,8 @@ import { z } from "zod/v4";
 
 export const cornEntriesTable = pgTable("corn_entries", {
   id: serial("id").primaryKey(),
-  localId: text("local_id"),
+  localId: text("local_id").unique(),
+  locationLocalId: text("location_local_id"),
   crop: text("crop").notNull().default("corn"),
   supplier: text("supplier"),
   hybridName: text("hybrid_name").notNull(),

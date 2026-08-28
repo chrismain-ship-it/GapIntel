@@ -8,11 +8,10 @@ import { useForm, Controller } from "react-hook-form";
 import { Rating, SegmentedControl, TraitsSelector, MaturityDial } from "@/components/FormControls";
 import { MultiPhotoCapture } from "@/components/MultiPhotoCapture";
 import { LocationCapture } from "@/components/LocationCapture";
-import { useSaveLocalSoybeanEntry, useMarkSoybeanSynced } from "@/hooks/use-local-soybean-entries";
-import { useSyncSoybeanEntries, getListSoybeanEntriesQueryKey } from "@workspace/api-client-react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useSaveLocalSoybeanEntry } from "@/hooks/use-local-soybean-entries";
 import { useToast } from "@/hooks/use-toast";
 import type { SoybeanEntryLocal } from "@/lib/db";
+import { useSyncStatus } from "@/providers/SyncProvider";
 
 const SB_TRAITS = ["XF", "XFS", "E", "ES", "RR", "LL", "VC"];
 const SUPPLIERS = [
@@ -51,11 +50,10 @@ const GROWTH_HABIT = [
 export function SoybeanForm({ existingEntry }: { existingEntry?: SoybeanEntryLocal }) {
   const [, setLocation] = useLocation();
   const saveMutation = useSaveLocalSoybeanEntry();
-  const syncMutation = useSyncSoybeanEntries();
-  const markSynced = useMarkSoybeanSynced();
-  const queryClient = useQueryClient();
+  const { syncNow } = useSyncStatus();
   const { toast } = useToast();
   const locationFromQuery = new URLSearchParams(window.location.search).get("location") || "";
+  const locationLocalIdFromQuery = new URLSearchParams(window.location.search).get("locationLocalId");
 
   const { register, handleSubmit, control, formState: { isSubmitting } } = useForm<any>({
     defaultValues: existingEntry
@@ -137,6 +135,7 @@ export function SoybeanForm({ existingEntry }: { existingEntry?: SoybeanEntryLoc
         city: data.locationData?.city || null,
         state: data.locationData?.state || null,
         soilTexture: data.locationData?.soilTexture || null,
+        locationLocalId: existingEntry?.locationLocalId || locationLocalIdFromQuery || null,
         syncStatus: "pending",
         serverId: existingEntry?.serverId || null,
         createdAt: existingEntry?.createdAt || new Date().toISOString(),
@@ -144,57 +143,8 @@ export function SoybeanForm({ existingEntry }: { existingEntry?: SoybeanEntryLoc
       };
 
       await saveMutation.mutateAsync(entry);
-
-      // Auto-sync so all users see this immediately
-      try {
-        const res = await syncMutation.mutateAsync({
-          data: {
-            entries: [{
-              localId: entry.localId,
-              crop: entry.crop,
-              supplier: entry.supplier || undefined,
-              varietyName: entry.varietyName,
-              maturity: entry.maturity || undefined,
-              traits: entry.traits || undefined,
-              plantHeight: entry.plantHeight || undefined,
-              plantType: entry.plantType || undefined,
-              standability: entry.standability || undefined,
-              stressTolerance: entry.stressTolerance || undefined,
-              scnSource: entry.scnSource || undefined,
-              prrGene: entry.prrGene || undefined,
-              prrFieldTolerance: entry.prrFieldTolerance || undefined,
-              emergence: entry.emergence || undefined,
-              lowYieldEnv: entry.lowYieldEnv || undefined,
-              highYieldEnv: entry.highYieldEnv || undefined,
-              ironDeficiencyChlorosis: entry.ironDeficiencyChlorosis || undefined,
-              brownStemRot: entry.brownStemRot || undefined,
-              suddenDeathSyndrome: entry.suddenDeathSyndrome || undefined,
-              soybeanWhiteMold: entry.soybeanWhiteMold || undefined,
-              frogeyeLeafSpot: entry.frogeyeLeafSpot || undefined,
-              southernStemCanker: entry.southernStemCanker || undefined,
-              rootKnotNematode: entry.rootKnotNematode || undefined,
-              excluder: entry.excluder || undefined,
-              growthHabit: entry.growthHabit || undefined,
-              photoPaths: entry.photoPaths?.length ? entry.photoPaths : undefined,
-              notes: entry.notes || undefined,
-              location: entry.location || undefined,
-              latitude: entry.latitude ?? undefined,
-              longitude: entry.longitude ?? undefined,
-              city: entry.city || undefined,
-              state: entry.state || undefined,
-              soilTexture: entry.soilTexture || undefined,
-            }],
-          },
-        });
-        if (res.ids?.[0]) {
-          await markSynced.mutateAsync({ localId: entry.localId, serverId: res.ids[0] });
-        }
-        queryClient.invalidateQueries({ queryKey: getListSoybeanEntriesQueryKey() });
-      } catch {
-        // Silent — data is safe in IDB and can be synced manually
-      }
-
-      toast({ title: "Saved" });
+      void syncNow();
+      toast({ title: "Saved", description: "This product will sync automatically." });
       setLocation("/soybeans");
     } catch {
       toast({ title: "Error saving", variant: "destructive" });

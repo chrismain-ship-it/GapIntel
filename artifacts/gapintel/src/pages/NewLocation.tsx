@@ -10,6 +10,7 @@ import { useSaveLocalLocation, type LocationCrop } from "@/hooks/use-local-locat
 import { useToast } from "@/hooks/use-toast";
 import cornIcon from "@assets/Corn_1787870391481.png";
 import soybeanIcon from "@assets/Soybean_1787870391484.png";
+import { useSyncStatus } from "@/providers/SyncProvider";
 
 export function NewLocation() {
   const params = useParams<{ crop: string }>();
@@ -19,6 +20,7 @@ export function NewLocation() {
   const [, setRoute] = useLocation();
   const { toast } = useToast();
   const saveLocation = useSaveLocalLocation();
+  const { syncNow } = useSyncStatus();
   const [brand, setBrand] = useState("");
   const [observer, setObserver] = useState("");
   const [county, setCounty] = useState("");
@@ -59,12 +61,13 @@ export function NewLocation() {
       county: county.trim() || null,
       state: locationData.state?.trim() || null,
       locationNotes: notes.trim() || null,
-      syncStatus: "local_only",
+      syncStatus: "pending",
       serverId: null,
       createdAt: now,
       updatedAt: now,
     });
-    toast({ title: "Saved on this device", description: "You can continue working offline." });
+    void syncNow();
+    toast({ title: "Location saved", description: "It will sync automatically when a connection is available." });
     setRoute(`/locations/${crop}/${localId}`);
   };
 

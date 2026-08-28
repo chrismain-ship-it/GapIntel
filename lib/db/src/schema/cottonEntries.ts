@@ -11,7 +11,8 @@ import { z } from "zod/v4";
 
 export const cottonEntriesTable = pgTable("cotton_entries", {
   id: serial("id").primaryKey(),
-  localId: text("local_id"),
+  localId: text("local_id").unique(),
+  locationLocalId: text("location_local_id"),
   crop: text("crop").notNull().default("cotton"),
   company: text("company"),
   varietyName: text("variety_name").notNull(),

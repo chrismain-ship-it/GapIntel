@@ -13,11 +13,16 @@ import { useState, useMemo } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import cottonIcon from "@assets/Cotton_1787870391481.png";
+import { usePendingSyncDeletions } from "@/hooks/use-sync-deletions";
 
 export function CottonList() {
   const [, setLocation] = useLocation();
   const queryClient = useQueryClient();
-  const { data: serverEntries = [], isLoading } = useListCottonEntries();
+  const { data: rawServerEntries = [], isLoading } = useListCottonEntries();
+  const pendingDeletions = usePendingSyncDeletions();
+  const serverEntries = rawServerEntries.filter(
+    (entry) => !pendingDeletions.has(`cotton:${entry.localId}`),
+  );
   const { data: pendingEntries = [] } = useLocalPendingCottonEntries();
   const syncMutation = useSyncCottonEntries();
   const markSynced = useMarkCottonSynced();

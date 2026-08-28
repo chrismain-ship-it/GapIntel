@@ -10,6 +10,8 @@ export interface CottonEntry {
   id: number;
   /** @nullable */
   localId?: string | null;
+  /** @nullable */
+  locationLocalId?: string | null;
   crop: string;
   /** @nullable */
   company?: string | null;

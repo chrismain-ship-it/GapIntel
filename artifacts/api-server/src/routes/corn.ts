@@ -15,9 +15,12 @@ import {
 const router: IRouter = Router();
 
 // photoPaths stored as JSON text in DB — serialize on write, parse on read
-function ser(data: Record<string, any>): Record<string, any> {
+function ser<T extends Record<string, any>>(data: T): T & { photoPaths: string | null } {
   const { photoPaths, ...rest } = data;
-  return { ...rest, photoPaths: Array.isArray(photoPaths) && photoPaths.length ? JSON.stringify(photoPaths) : null };
+  return {
+    ...rest,
+    photoPaths: Array.isArray(photoPaths) && photoPaths.length ? JSON.stringify(photoPaths) : null,
+  } as T & { photoPaths: string | null };
 }
 function des(row: Record<string, any>): Record<string, any> {
   return { ...row, photoPaths: row.photoPaths ? JSON.parse(row.photoPaths) : [] };
@@ -81,28 +84,19 @@ router.post("/corn-entries/sync", async (req, res): Promise<void> => {
 
   for (const entry of parsed.data.entries) {
     try {
-      if (entry.localId) {
-        const existing = await db
-          .select()
-          .from(cornEntriesTable)
-          .where(eq(cornEntriesTable.localId, entry.localId));
-
-        if (existing.length > 0) {
-          const [updated] = await db
-            .update(cornEntriesTable)
-            .set({ ...ser(entry as Record<string, any>), syncStatus: "synced", updatedAt: new Date() })
-            .where(eq(cornEntriesTable.localId, entry.localId))
-            .returning();
-          ids.push(updated.id);
-          continue;
-        }
-      }
-
-      const [inserted] = await db
+      const values = { ...ser(entry), syncStatus: "synced" };
+      const query = db
         .insert(cornEntriesTable)
-        .values({ ...ser(entry as Record<string, any>), syncStatus: "synced" })
-        .returning();
-      ids.push(inserted.id);
+        .values(values);
+      const [upserted] = entry.localId
+        ? await query
+            .onConflictDoUpdate({
+              target: cornEntriesTable.localId,
+              set: { ...values, updatedAt: new Date() },
+            })
+            .returning()
+        : await query.returning();
+      ids.push(upserted.id);
     } catch {
       errors++;
     }
@@ -132,7 +126,7 @@ router.post("/corn-entries/import", async (req, res): Promise<void> => {
   let imported = 0;
   for (const entry of parsed.data.entries) {
     try {
-      await db.insert(cornEntriesTable).values({ ...ser(entry as Record<string, any>), syncStatus: "synced" });
+      await db.insert(cornEntriesTable).values({ ...ser(entry), syncStatus: "synced" });
       imported++;
     } catch {
       // skip duplicates or invalid entries

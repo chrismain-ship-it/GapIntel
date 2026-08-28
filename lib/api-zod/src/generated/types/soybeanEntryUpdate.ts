@@ -7,6 +7,7 @@
  */
 
 export interface SoybeanEntryUpdate {
+  locationLocalId?: string;
   varietyName?: string;
   supplier?: string;
   maturity?: number;

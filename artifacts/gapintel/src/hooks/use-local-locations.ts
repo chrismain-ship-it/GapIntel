@@ -8,6 +8,7 @@ import {
   type LocationCrop,
   type LocationLocal,
 } from "@/lib/db";
+import { pendingDeletionQueryKey } from "@/hooks/use-sync-deletions";
 
 export function useLocalLocations(crop?: LocationCrop) {
   return useQuery({
@@ -19,7 +20,7 @@ export function useLocalLocations(crop?: LocationCrop) {
 export function useLocalLocation(localId?: string) {
   return useQuery({
     queryKey: ["local-location", localId],
-    queryFn: () => (localId ? getLocation(localId) : undefined),
+    queryFn: async () => (localId ? (await getLocation(localId)) ?? null : null),
     enabled: Boolean(localId),
   });
 }
@@ -34,11 +35,13 @@ export function usePendingLocations() {
 export function useSaveLocalLocation() {
   const queryClient = useQueryClient();
   return useMutation({
+    networkMode: "always",
     mutationFn: saveLocation,
     onSuccess: (_, location) => {
       queryClient.invalidateQueries({ queryKey: ["local-locations"] });
-      queryClient.invalidateQueries({ queryKey: ["local-location", location] });
+      queryClient.invalidateQueries({ queryKey: ["local-location", location.localId] });
       queryClient.invalidateQueries({ queryKey: ["local-pending-locations"] });
+      queryClient.invalidateQueries({ queryKey: pendingDeletionQueryKey });
     },
   });
 }
@@ -46,11 +49,13 @@ export function useSaveLocalLocation() {
 export function useDeleteLocalLocation() {
   const queryClient = useQueryClient();
   return useMutation({
+    networkMode: "always",
     mutationFn: deleteLocation,
     onSuccess: (_, localId) => {
       queryClient.invalidateQueries({ queryKey: ["local-locations"] });
       queryClient.removeQueries({ queryKey: ["local-location", localId] });
       queryClient.invalidateQueries({ queryKey: ["local-pending-locations"] });
+      queryClient.invalidateQueries({ queryKey: pendingDeletionQueryKey });
     },
   });
 }

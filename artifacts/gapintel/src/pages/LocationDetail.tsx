@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { useLocalLocation, type LocationCrop } from "@/hooks/use-local-locations";
 import { useLocalPendingEntries } from "@/hooks/use-local-entries";
 import { useLocalPendingSoybeanEntries } from "@/hooks/use-local-soybean-entries";
+import { usePendingSyncDeletions } from "@/hooks/use-sync-deletions";
 import cornIcon from "@assets/Corn_1787870391481.png";
 import soybeanIcon from "@assets/Soybean_1787870391484.png";
 
@@ -19,12 +20,14 @@ export function LocationDetail() {
   const { data: soybeanServer = [], isLoading: soybeanLoading } = useListSoybeanEntries();
   const { data: cornPending = [] } = useLocalPendingEntries();
   const { data: soybeanPending = [] } = useLocalPendingSoybeanEntries();
+  const pendingDeletions = usePendingSyncDeletions();
 
   const cropLabel = crop === "corn" ? "Corn" : "Soybean";
   const icon = crop === "corn" ? cornIcon : soybeanIcon;
   const locationName = location?.locationName || legacyName || "Location";
   const brand = location?.brandSupplierName || "";
-  const serverEntries: Record<string, any>[] = crop === "corn" ? cornServer : soybeanServer;
+  const serverEntries: Record<string, any>[] = (crop === "corn" ? cornServer : soybeanServer)
+    .filter((entry) => !pendingDeletions.has(`${crop}:${entry.localId}`));
   const pendingEntries: Record<string, any>[] = crop === "corn" ? cornPending : soybeanPending;
   const isLoading = locationLoading || (crop === "corn" ? cornLoading : soybeanLoading);
 
@@ -33,13 +36,16 @@ export function LocationDetail() {
     return [
       ...pendingEntries.filter((entry) => !serverIds.has(entry.localId)),
       ...serverEntries,
-    ].filter((entry) => String(entry.location || "").trim().toLowerCase() === locationName.trim().toLowerCase());
-  }, [locationName, pendingEntries, serverEntries]);
+    ].filter((entry) => {
+      if (entry.locationLocalId) return entry.locationLocalId === params.id;
+      return String(entry.location || "").trim().toLowerCase() === locationName.trim().toLowerCase();
+    });
+  }, [locationName, params.id, pendingEntries, serverEntries]);
 
   const newProductHref =
     crop === "corn"
-      ? `/corn/new?location=${encodeURIComponent(locationName)}`
-      : `/soybeans/new?location=${encodeURIComponent(locationName)}`;
+      ? `/corn/new?location=${encodeURIComponent(locationName)}&locationLocalId=${encodeURIComponent(params.id)}`
+      : `/soybeans/new?location=${encodeURIComponent(locationName)}&locationLocalId=${encodeURIComponent(params.id)}`;
 
   return (
     <div className="min-h-[calc(100vh-96px)] bg-muted/30 pb-28">

@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { useLocalPendingEntries } from "@/hooks/use-local-entries";
 import { useLocalPendingSoybeanEntries } from "@/hooks/use-local-soybean-entries";
 import { useOnlineStatus } from "@/hooks/use-online-status";
+import { usePendingSyncDeletions } from "@/hooks/use-sync-deletions";
 import cornIcon from "@assets/Corn_1787870391481.png";
 import soybeanIcon from "@assets/Soybean_1787870391484.png";
 
@@ -57,8 +58,15 @@ function CropCard({
 
 export function Dashboard() {
   const online = useOnlineStatus();
-  const { data: cornEntries = [] } = useListCornEntries();
-  const { data: soybeanEntries = [] } = useListSoybeanEntries();
+  const { data: cornServerEntries = [] } = useListCornEntries();
+  const { data: soybeanServerEntries = [] } = useListSoybeanEntries();
+  const pendingDeletions = usePendingSyncDeletions();
+  const cornEntries = cornServerEntries.filter(
+    (entry) => !pendingDeletions.has(`corn:${entry.localId}`),
+  );
+  const soybeanEntries = soybeanServerEntries.filter(
+    (entry) => !pendingDeletions.has(`soybean:${entry.localId}`),
+  );
   const { data: pendingCorn = [] } = useLocalPendingEntries();
   const { data: pendingSoybean = [] } = useLocalPendingSoybeanEntries();
   const pendingCount = pendingCorn.length + pendingSoybean.length;

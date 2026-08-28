@@ -1,4 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { getListCornEntriesQueryKey } from "@workspace/api-client-react";
+import { pendingDeletionQueryKey } from "@/hooks/use-sync-deletions";
 import { 
   getAllCornEntries, 
   getCornEntry, 
@@ -23,7 +25,7 @@ export function useLocalEntries() {
 export function useLocalEntry(localId?: string) {
   return useQuery({
     queryKey: ["local-entry", localId],
-    queryFn: () => (localId ? getCornEntry(localId) : null),
+    queryFn: async () => (localId ? (await getCornEntry(localId)) ?? null : null),
     enabled: !!localId
   });
 }
@@ -31,11 +33,13 @@ export function useLocalEntry(localId?: string) {
 export function useSaveLocalEntry() {
   const queryClient = useQueryClient();
   return useMutation({
+    networkMode: "always",
     mutationFn: saveCornEntry,
     onSuccess: (id) => {
       queryClient.invalidateQueries({ queryKey: ["local-entries"] });
       queryClient.invalidateQueries({ queryKey: ["local-pending-entries"] });
       queryClient.invalidateQueries({ queryKey: ["local-entry", id] });
+      queryClient.invalidateQueries({ queryKey: pendingDeletionQueryKey });
     }
   });
 }
@@ -43,11 +47,17 @@ export function useSaveLocalEntry() {
 export function useDeleteLocalEntry() {
   const queryClient = useQueryClient();
   return useMutation({
+    networkMode: "always",
     mutationFn: deleteCornEntry,
     onSuccess: (_, id) => {
+      queryClient.setQueryData<Array<{ localId?: string | null }>>(
+        getListCornEntriesQueryKey(),
+        (entries) => entries?.filter((entry) => entry.localId !== id),
+      );
       queryClient.invalidateQueries({ queryKey: ["local-entries"] });
       queryClient.invalidateQueries({ queryKey: ["local-pending-entries"] });
       queryClient.removeQueries({ queryKey: ["local-entry", id] });
+      queryClient.invalidateQueries({ queryKey: pendingDeletionQueryKey });
     }
   });
 }
@@ -63,6 +73,7 @@ export function useLocalPendingEntries() {
 export function useMarkSynced() {
   const queryClient = useQueryClient();
   return useMutation({
+    networkMode: "always",
     mutationFn: ({ localId, serverId }: { localId: string, serverId: number }) => markAsSynced(localId, serverId),
     onSuccess: (_, vars) => {
       queryClient.invalidateQueries({ queryKey: ["local-entries"] });
@@ -76,6 +87,7 @@ export function useMarkSynced() {
 export function useClearLocalData() {
   const queryClient = useQueryClient();
   return useMutation({
+    networkMode: "always",
     mutationFn: async () => {
       await Promise.all([
         clearLocalData(),
@@ -97,6 +109,7 @@ export function useClearLocalData() {
 export function useImportLocalData() {
   const queryClient = useQueryClient();
   return useMutation({
+    networkMode: "always",
     mutationFn: importEntriesBulk,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["local-entries"] });

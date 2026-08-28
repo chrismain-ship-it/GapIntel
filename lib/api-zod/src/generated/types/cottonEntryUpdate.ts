@@ -7,6 +7,7 @@
  */
 
 export interface CottonEntryUpdate {
+  locationLocalId?: string;
   company?: string;
   varietyName?: string;
   herbicidePkg?: string;
