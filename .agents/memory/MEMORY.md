@@ -5,3 +5,4 @@
 - [Sync conflict autosave races](sync-conflict-autosave-races.md) — Preserve revision metadata and conflict state when autosave overlaps an explicit save.
 - [Rating-status sync invariants](rating-status-sync-invariants.md) — Map-level skip changes must expand to metric changes; skipped metrics override numeric rows with one null row.
 - [Playwright on Replit Nix](playwright-replit-nix.md) — Browser tests need Chromium downloaded plus explicit Nix runtime libraries; libgbm is required separately from mesa.
+- [Parallel validation build isolation](parallel-validation-build-isolation.md) — Tests that execute built worker files must isolate outputs from concurrent validation rebuilds.

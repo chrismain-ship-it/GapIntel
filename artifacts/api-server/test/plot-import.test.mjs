@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
-import { mkdtemp, readFile, writeFile } from "node:fs/promises";
+import { cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { promisify } from "node:util";
 import test from "node:test";
 import { createCanvas } from "@napi-rs/canvas";
@@ -11,8 +12,15 @@ import XLSX from "xlsx";
 process.env.DATABASE_URL ??= "postgres://plot-import-test:plot-import-test@127.0.0.1/plot-import-test";
 delete process.env.GAPINTEL_EXTRACTION_TIMEOUT_MS;
 
-const { default: app } = await import("../dist/app.mjs");
 const execFileAsync = promisify(execFile);
+const artifactDirectory = fileURLToPath(new URL("../", import.meta.url));
+const testDistDirectory = await mkdtemp(path.join(artifactDirectory, ".plot-test-dist-"));
+await cp(fileURLToPath(new URL("../dist/", import.meta.url)), testDistDirectory, {
+  recursive: true,
+});
+const { default: app } = await import(
+  pathToFileURL(path.join(testDistDirectory, "app.mjs")).href
+);
 const fixtureDirectory = await mkdtemp(path.join(tmpdir(), "gapintel-plot-fixtures-"));
 const server = app.listen(0);
 await new Promise((resolve) => server.once("listening", resolve));
@@ -138,7 +146,10 @@ async function validSpreadsheetExtraction() {
   return result;
 }
 
-test.after(() => server.close());
+test.after(async () => {
+  await new Promise((resolve) => server.close(resolve));
+  await rm(testDistDirectory, { recursive: true, force: true });
+});
 
 test("extracts every supported release fixture", async () => {
   const fixtures = [
