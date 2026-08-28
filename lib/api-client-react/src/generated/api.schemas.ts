@@ -34,6 +34,8 @@ export interface PinResult {
   success: boolean;
 }
 
+export interface RatingStatusMap {[key: string]: 'not_observed' | 'not_applicable'}
+
 export interface CornEntry {
   id: number;
   /** @nullable */
@@ -96,6 +98,7 @@ export interface CornEntry {
   lowYieldEnv?: string | null;
   /** @nullable */
   highPhTolerance?: string | null;
+  ratingStatuses?: RatingStatusMap;
   /** @nullable */
   photoPath?: string | null;
   /** @nullable */
@@ -151,6 +154,7 @@ export interface CornEntryInput {
   highYieldEnv?: string;
   lowYieldEnv?: string;
   highPhTolerance?: string;
+  ratingStatuses?: RatingStatusMap;
   photoPath?: string;
   photoPaths?: string[];
   notes?: string;
@@ -194,6 +198,7 @@ export interface CornEntryUpdate {
   highYieldEnv?: string;
   lowYieldEnv?: string;
   highPhTolerance?: string;
+  ratingStatuses?: RatingStatusMap;
   photoPath?: string;
   photoPaths?: string[];
   notes?: string;
@@ -285,6 +290,7 @@ export interface SoybeanEntry {
   excluder?: string | null;
   /** @nullable */
   growthHabit?: string | null;
+  ratingStatuses?: RatingStatusMap;
   /** @nullable */
   photoPath?: string | null;
   /** @nullable */
@@ -335,6 +341,7 @@ export interface SoybeanEntryInput {
   rootKnotNematode?: number;
   excluder?: string;
   growthHabit?: string;
+  ratingStatuses?: RatingStatusMap;
   photoPath?: string;
   photoPaths?: string[];
   notes?: string;
@@ -373,6 +380,7 @@ export interface SoybeanEntryUpdate {
   rootKnotNematode?: number;
   excluder?: string;
   growthHabit?: string;
+  ratingStatuses?: RatingStatusMap;
   photoPath?: string;
   photoPaths?: string[];
   notes?: string;
@@ -766,7 +774,8 @@ export interface RatingInput {
   productLocalId: string;
   locationLocalId?: string;
   metric: string;
-  value?: number;
+  /** @nullable */
+  value?: number | null;
   notes?: string;
   /** @nullable */
   expectedUpdatedAt?: string | null;

@@ -39,7 +39,7 @@ export function legacySnapshotMatchesRating(
   );
 }
 
-const RATING_FIELDS: Record<string, readonly string[]> = {
+export const RATING_FIELDS: Record<string, readonly string[]> = {
   corn: [
     "emergence",
     "earlyVigor",
@@ -84,6 +84,28 @@ const RATING_FIELDS: Record<string, readonly string[]> = {
     "verticilliumWiltTolerance",
   ],
 };
+
+export function acceptServerRating(
+  entity: Record<string, unknown> & {
+    ratingStatuses?: Record<string, unknown>;
+    locallyChangedFields?: string[];
+  },
+  metric: string,
+  value: unknown,
+) {
+  entity[metric] = value ?? null;
+  const changedFields = new Set(entity.locallyChangedFields ?? []);
+  changedFields.delete(metric);
+
+  if (Object.prototype.hasOwnProperty.call(entity.ratingStatuses ?? {}, metric)) {
+    const ratingStatuses = { ...(entity.ratingStatuses ?? {}) };
+    delete ratingStatuses[metric];
+    entity.ratingStatuses = ratingStatuses;
+    changedFields.add("ratingStatuses");
+  }
+
+  entity.locallyChangedFields = [...changedFields];
+}
 
 export function legacySnapshotMatchesAllRatings(
   snapshot: Record<string, unknown> | null | undefined,

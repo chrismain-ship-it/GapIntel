@@ -11,7 +11,8 @@ export interface RatingInput {
   productLocalId: string;
   locationLocalId?: string;
   metric: string;
-  value?: number;
+  /** @nullable */
+  value?: number | null;
   notes?: string;
   /** @nullable */
   expectedUpdatedAt?: string | null;

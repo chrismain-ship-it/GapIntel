@@ -42,6 +42,7 @@ export const cornEntriesTable = pgTable("corn_entries", {
   highYieldEnv: text("high_yield_env"),
   lowYieldEnv: text("low_yield_env"),
   highPhTolerance: text("high_ph_tolerance"),
+  ratingStatuses: text("rating_statuses"),
   photoPath: text("photo_path"),
   photoPaths: text("photo_paths"),
   notes: text("notes"),

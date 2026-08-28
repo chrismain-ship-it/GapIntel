@@ -5,6 +5,7 @@
  * GapIntel field data collection API
  * OpenAPI spec version: 0.1.0
  */
+import type { RatingStatusMap } from './ratingStatusMap';
 
 export interface SoybeanEntryUpdate {
   locationLocalId?: string;
@@ -31,6 +32,7 @@ export interface SoybeanEntryUpdate {
   rootKnotNematode?: number;
   excluder?: string;
   growthHabit?: string;
+  ratingStatuses?: RatingStatusMap;
   photoPath?: string;
   photoPaths?: string[];
   notes?: string;

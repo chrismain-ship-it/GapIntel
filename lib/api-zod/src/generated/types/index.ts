@@ -40,6 +40,7 @@ export * from './productInput';
 export * from './productSyncInput';
 export * from './rating';
 export * from './ratingInput';
+export * from './ratingStatusMap';
 export * from './ratingSyncInput';
 export * from './requestUploadUrlInput';
 export * from './sourceImport';

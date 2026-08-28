@@ -18,7 +18,12 @@ import {
   useListProducts,
   useListRatings,
 } from "@workspace/api-client-react";
-import { compareProductOrder, getProductCompletion } from "@/lib/productCompletion";
+import {
+  RATING_SKIP_LABELS,
+  compareProductOrder,
+  getProductCompletion,
+  type RatingSkipStatus,
+} from "@/lib/productCompletion";
 
 const CORN_SUPPLIERS = [
   { label: "Corn States", value: "Corn States" },
@@ -83,6 +88,7 @@ const emptyCornForm = {
   highYieldEnv: "",
   lowYieldEnv: "",
   highPhTolerance: "",
+  ratingStatuses: {},
   photoPaths: [],
 };
 
@@ -126,7 +132,16 @@ export function CornForm({ existingEntry: existingEntryProp }: { existingEntry?:
   const hydratedEntryRef = useRef<string | null>(null);
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
 
-  const { register, handleSubmit, control, watch, reset, formState: { isSubmitting } } = useForm<any>({
+  const {
+    register,
+    handleSubmit,
+    control,
+    watch,
+    reset,
+    getValues,
+    setValue,
+    formState: { isSubmitting },
+  } = useForm<any>({
     defaultValues: emptyCornForm,
   });
 
@@ -186,6 +201,7 @@ export function CornForm({ existingEntry: existingEntryProp }: { existingEntry?:
         highYieldEnv: data.highYieldEnv || null,
         lowYieldEnv: data.lowYieldEnv || null,
         highPhTolerance: data.highPhTolerance || null,
+        ratingStatuses: data.ratingStatuses ?? {},
         photoPath: Array.isArray(data.photoPaths)
           ? data.photoPaths[0] ?? null
           : existingEntry?.photoPath ?? null,
@@ -263,8 +279,68 @@ export function CornForm({ existingEntry: existingEntryProp }: { existingEntry?:
   const currentIndex = products.findIndex((entry) => entry.localId === localIdRef.current);
   const previousProduct = currentIndex > 0 ? products[currentIndex - 1] : undefined;
   const nextProduct = currentIndex >= 0 ? products[currentIndex + 1] : undefined;
-  const completion = getProductCompletion(watch(), "corn");
+  const formValues = watch();
+  const ratingStatuses = formValues.ratingStatuses ?? {};
+  const completion = getProductCompletion(formValues, "corn");
   const locationHref = locationLocalId ? `/locations/corn/${locationLocalId}` : "/locations/corn";
+
+  const updateRatingStatus = (name: string, status?: RatingSkipStatus) => {
+    const next = { ...(getValues("ratingStatuses") ?? {}) };
+    if (status) next[name] = status;
+    else delete next[name];
+    setValue("ratingStatuses", next, { shouldDirty: true, shouldTouch: true });
+  };
+
+  const renderRating = (name: string) => (
+    <Controller
+      name={name}
+      control={control}
+      render={({ field }) => (
+        <Rating
+          value={field.value || 0}
+          status={ratingStatuses[name]}
+          onChange={(value) => {
+            field.onChange(value);
+            updateRatingStatus(name);
+          }}
+          onStatusChange={(status) => {
+            field.onChange(0);
+            updateRatingStatus(name, status);
+          }}
+        />
+      )}
+    />
+  );
+
+  const renderSegment = (
+    name: string,
+    options: Array<{ label: string; value: string }>,
+  ) => (
+    <Controller
+      name={name}
+      control={control}
+      render={({ field }) => (
+        <SegmentedControl
+          options={options}
+          value={field.value || ""}
+          status={ratingStatuses[name]}
+          onChange={(value) => {
+            field.onChange(value);
+            updateRatingStatus(name);
+          }}
+          onStatusChange={(status) => {
+            field.onChange("");
+            updateRatingStatus(name, status);
+          }}
+        />
+      )}
+    />
+  );
+
+  const ratingDisplay = (name: string) =>
+    ratingStatuses[name]
+      ? RATING_SKIP_LABELS[ratingStatuses[name] as RatingSkipStatus]
+      : formValues[name] || "-";
 
   const onSubmit = async (data: any) => {
     const saved = await saveLocal(data, true);
@@ -298,7 +374,12 @@ export function CornForm({ existingEntry: existingEntryProp }: { existingEntry?:
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-4">
           <div className="flex items-center gap-2 text-sm font-semibold">
             <CheckCircle2 size={17} className={completion.status === "complete" ? "text-emerald-600" : "text-primary"} />
-            {completion.status === "complete" ? "Complete" : `${completion.completed} of ${completion.total} ratings complete`}
+            <span>
+              {completion.status === "complete" ? "Complete" : `${completion.completed} of ${completion.total} ratings complete`}
+              <span className="ml-2 text-muted-foreground">
+                · {completion.rated} rated · {completion.skipped} skipped
+              </span>
+            </span>
           </div>
           <span className="text-xs text-muted-foreground">
             {saveState === "saving" ? "Saving locally…" : saveState === "saved" ? "Saved locally" : saveState === "error" ? "Local save failed" : "Autosave on"}
@@ -363,51 +444,51 @@ export function CornForm({ existingEntry: existingEntryProp }: { existingEntry?:
             
             <div className="space-y-3">
               <Label className="text-base text-muted-foreground">Plant Height</Label>
-              <Controller name="plantHeight" control={control} render={({ field }) => <SegmentedControl options={HEIGHTS} value={field.value} onChange={field.onChange} />} />
+              {renderSegment("plantHeight", HEIGHTS)}
             </div>
 
             <div className="space-y-3">
               <Label className="text-base text-muted-foreground">Ear Height</Label>
-              <Controller name="earHeight" control={control} render={({ field }) => <SegmentedControl options={EAR_HEIGHTS} value={field.value} onChange={field.onChange} />} />
+              {renderSegment("earHeight", EAR_HEIGHTS)}
             </div>
 
             <div className="space-y-3">
               <Label className="text-base text-muted-foreground">Ear Flex</Label>
-              <Controller name="earFlex" control={control} render={({ field }) => <SegmentedControl options={EAR_FLEX} value={field.value} onChange={field.onChange} />} />
+              {renderSegment("earFlex", EAR_FLEX)}
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-2">
               <div className="space-y-3">
-                <Label className="text-base flex justify-between">Emergence <span className="text-muted-foreground text-sm font-normal">{watch('emergence') || '-'}</span></Label>
-                <Controller name="emergence" control={control} render={({ field }) => <Rating value={field.value} onChange={field.onChange} />} />
+                <Label className="text-base flex justify-between">Emergence <span className="text-muted-foreground text-sm font-normal">{ratingDisplay("emergence")}</span></Label>
+                {renderRating("emergence")}
               </div>
               <div className="space-y-3">
-                <Label className="text-base flex justify-between">Early Vigor <span className="text-muted-foreground text-sm font-normal">{watch('earlyVigor') || '-'}</span></Label>
-                <Controller name="earlyVigor" control={control} render={({ field }) => <Rating value={field.value} onChange={field.onChange} />} />
+                <Label className="text-base flex justify-between">Early Vigor <span className="text-muted-foreground text-sm font-normal">{ratingDisplay("earlyVigor")}</span></Label>
+                {renderRating("earlyVigor")}
               </div>
               <div className="space-y-3">
-                <Label className="text-base flex justify-between">Root Rating <span className="text-muted-foreground text-sm font-normal">{watch('rootRating') || '-'}</span></Label>
-                <Controller name="rootRating" control={control} render={({ field }) => <Rating value={field.value} onChange={field.onChange} />} />
+                <Label className="text-base flex justify-between">Root Rating <span className="text-muted-foreground text-sm font-normal">{ratingDisplay("rootRating")}</span></Label>
+                {renderRating("rootRating")}
               </div>
               <div className="space-y-3">
-                <Label className="text-base flex justify-between">Stalk Rating <span className="text-muted-foreground text-sm font-normal">{watch('stalkRating') || '-'}</span></Label>
-                <Controller name="stalkRating" control={control} render={({ field }) => <Rating value={field.value} onChange={field.onChange} />} />
+                <Label className="text-base flex justify-between">Stalk Rating <span className="text-muted-foreground text-sm font-normal">{ratingDisplay("stalkRating")}</span></Label>
+                {renderRating("stalkRating")}
               </div>
               <div className="space-y-3">
-                <Label className="text-base flex justify-between">Staygreen <span className="text-muted-foreground text-sm font-normal">{watch('staygreen') || '-'}</span></Label>
-                <Controller name="staygreen" control={control} render={({ field }) => <Rating value={field.value} onChange={field.onChange} />} />
+                <Label className="text-base flex justify-between">Staygreen <span className="text-muted-foreground text-sm font-normal">{ratingDisplay("staygreen")}</span></Label>
+                {renderRating("staygreen")}
               </div>
               <div className="space-y-3">
-                <Label className="text-base flex justify-between">Test Weight <span className="text-muted-foreground text-sm font-normal">{watch('testWeight') || '-'}</span></Label>
-                <Controller name="testWeight" control={control} render={({ field }) => <Rating value={field.value} onChange={field.onChange} />} />
+                <Label className="text-base flex justify-between">Test Weight <span className="text-muted-foreground text-sm font-normal">{ratingDisplay("testWeight")}</span></Label>
+                {renderRating("testWeight")}
               </div>
               <div className="space-y-3">
-                <Label className="text-base flex justify-between">Drought Tol. <span className="text-muted-foreground text-sm font-normal">{watch('droughtTolerance') || '-'}</span></Label>
-                <Controller name="droughtTolerance" control={control} render={({ field }) => <Rating value={field.value} onChange={field.onChange} />} />
+                <Label className="text-base flex justify-between">Drought Tol. <span className="text-muted-foreground text-sm font-normal">{ratingDisplay("droughtTolerance")}</span></Label>
+                {renderRating("droughtTolerance")}
               </div>
               <div className="space-y-3">
-                <Label className="text-base flex justify-between">Drydown <span className="text-muted-foreground text-sm font-normal">{watch('drydown') || '-'}</span></Label>
-                <Controller name="drydown" control={control} render={({ field }) => <Rating value={field.value} onChange={field.onChange} />} />
+                <Label className="text-base flex justify-between">Drydown <span className="text-muted-foreground text-sm font-normal">{ratingDisplay("drydown")}</span></Label>
+                {renderRating("drydown")}
               </div>
             </div>
           </div>
@@ -420,32 +501,32 @@ export function CornForm({ existingEntry: existingEntryProp }: { existingEntry?:
             
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
               <div className="space-y-3">
-                <Label className="text-base flex justify-between">Greensnap <span className="text-muted-foreground text-sm font-normal">{watch('greensnap') || '-'}</span></Label>
-                <Controller name="greensnap" control={control} render={({ field }) => <Rating value={field.value} onChange={field.onChange} />} />
+                <Label className="text-base flex justify-between">Greensnap <span className="text-muted-foreground text-sm font-normal">{ratingDisplay("greensnap")}</span></Label>
+                {renderRating("greensnap")}
               </div>
               <div className="space-y-3">
-                <Label className="text-base flex justify-between">Goss Wilt <span className="text-muted-foreground text-sm font-normal">{watch('gossWilt') || '-'}</span></Label>
-                <Controller name="gossWilt" control={control} render={({ field }) => <Rating value={field.value} onChange={field.onChange} />} />
+                <Label className="text-base flex justify-between">Goss Wilt <span className="text-muted-foreground text-sm font-normal">{ratingDisplay("gossWilt")}</span></Label>
+                {renderRating("gossWilt")}
               </div>
               <div className="space-y-3">
-                <Label className="text-base flex justify-between">Gray Leaf Spot <span className="text-muted-foreground text-sm font-normal">{watch('grayLeafSpot') || '-'}</span></Label>
-                <Controller name="grayLeafSpot" control={control} render={({ field }) => <Rating value={field.value} onChange={field.onChange} />} />
+                <Label className="text-base flex justify-between">Gray Leaf Spot <span className="text-muted-foreground text-sm font-normal">{ratingDisplay("grayLeafSpot")}</span></Label>
+                {renderRating("grayLeafSpot")}
               </div>
               <div className="space-y-3">
-                <Label className="text-base flex justify-between">Anthracnose <span className="text-muted-foreground text-sm font-normal">{watch('anthracnose') || '-'}</span></Label>
-                <Controller name="anthracnose" control={control} render={({ field }) => <Rating value={field.value} onChange={field.onChange} />} />
+                <Label className="text-base flex justify-between">Anthracnose <span className="text-muted-foreground text-sm font-normal">{ratingDisplay("anthracnose")}</span></Label>
+                {renderRating("anthracnose")}
               </div>
               <div className="space-y-3">
-                <Label className="text-base flex justify-between">NCLB <span className="text-muted-foreground text-sm font-normal">{watch('nclb') || '-'}</span></Label>
-                <Controller name="nclb" control={control} render={({ field }) => <Rating value={field.value} onChange={field.onChange} />} />
+                <Label className="text-base flex justify-between">NCLB <span className="text-muted-foreground text-sm font-normal">{ratingDisplay("nclb")}</span></Label>
+                {renderRating("nclb")}
               </div>
               <div className="space-y-3">
-                <Label className="text-base flex justify-between">Southern Rust <span className="text-muted-foreground text-sm font-normal">{watch('southernRust') || '-'}</span></Label>
-                <Controller name="southernRust" control={control} render={({ field }) => <Rating value={field.value} onChange={field.onChange} />} />
+                <Label className="text-base flex justify-between">Southern Rust <span className="text-muted-foreground text-sm font-normal">{ratingDisplay("southernRust")}</span></Label>
+                {renderRating("southernRust")}
               </div>
               <div className="space-y-3">
-                <Label className="text-base flex justify-between">Tar Spot <span className="text-muted-foreground text-sm font-normal">{watch('tarSpot') || '-'}</span></Label>
-                <Controller name="tarSpot" control={control} render={({ field }) => <Rating value={field.value} onChange={field.onChange} />} />
+                <Label className="text-base flex justify-between">Tar Spot <span className="text-muted-foreground text-sm font-normal">{ratingDisplay("tarSpot")}</span></Label>
+                {renderRating("tarSpot")}
               </div>
             </div>
           </div>
@@ -458,27 +539,27 @@ export function CornForm({ existingEntry: existingEntryProp }: { existingEntry?:
             
             <div className="space-y-3">
               <Label className="text-base text-muted-foreground">Dual Purpose</Label>
-              <Controller name="dualPurpose" control={control} render={({ field }) => <SegmentedControl options={TOLERANCE} value={field.value} onChange={field.onChange} />} />
+              {renderSegment("dualPurpose", TOLERANCE)}
             </div>
             <div className="space-y-3">
               <Label className="text-base text-muted-foreground">Early Harvest</Label>
-              <Controller name="earlyHarvest" control={control} render={({ field }) => <SegmentedControl options={TOLERANCE} value={field.value} onChange={field.onChange} />} />
+              {renderSegment("earlyHarvest", TOLERANCE)}
             </div>
             <div className="space-y-3">
               <Label className="text-base text-muted-foreground">Late Harvest</Label>
-              <Controller name="lateHarvest" control={control} render={({ field }) => <SegmentedControl options={TOLERANCE} value={field.value} onChange={field.onChange} />} />
+              {renderSegment("lateHarvest", TOLERANCE)}
             </div>
             <div className="space-y-3">
               <Label className="text-base text-muted-foreground">High Yield Env</Label>
-              <Controller name="highYieldEnv" control={control} render={({ field }) => <SegmentedControl options={TOLERANCE} value={field.value} onChange={field.onChange} />} />
+              {renderSegment("highYieldEnv", TOLERANCE)}
             </div>
             <div className="space-y-3">
               <Label className="text-base text-muted-foreground">Low Yield Env</Label>
-              <Controller name="lowYieldEnv" control={control} render={({ field }) => <SegmentedControl options={TOLERANCE} value={field.value} onChange={field.onChange} />} />
+              {renderSegment("lowYieldEnv", TOLERANCE)}
             </div>
             <div className="space-y-3">
               <Label className="text-base text-muted-foreground">High pH Tolerance</Label>
-              <Controller name="highPhTolerance" control={control} render={({ field }) => <SegmentedControl options={TOLERANCE} value={field.value} onChange={field.onChange} />} />
+              {renderSegment("highPhTolerance", TOLERANCE)}
             </div>
             
             <div className="space-y-2 pt-4">

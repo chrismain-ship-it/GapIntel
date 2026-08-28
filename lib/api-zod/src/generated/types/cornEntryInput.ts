@@ -5,6 +5,7 @@
  * GapIntel field data collection API
  * OpenAPI spec version: 0.1.0
  */
+import type { RatingStatusMap } from './ratingStatusMap';
 
 export interface CornEntryInput {
   localId?: string;
@@ -38,6 +39,7 @@ export interface CornEntryInput {
   highYieldEnv?: string;
   lowYieldEnv?: string;
   highPhTolerance?: string;
+  ratingStatuses?: RatingStatusMap;
   photoPath?: string;
   photoPaths?: string[];
   notes?: string;

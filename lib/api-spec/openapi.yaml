@@ -803,6 +803,8 @@ components:
           type: ["string", "null"]
         highPhTolerance:
           type: ["string", "null"]
+        ratingStatuses:
+          $ref: "#/components/schemas/RatingStatusMap"
         photoPath:
           type: ["string", "null"]
         photoPaths:
@@ -896,6 +898,8 @@ components:
           type: string
         highPhTolerance:
           type: string
+        ratingStatuses:
+          $ref: "#/components/schemas/RatingStatusMap"
         photoPath:
           type: string
         photoPaths:
@@ -980,6 +984,8 @@ components:
           type: string
         highPhTolerance:
           type: string
+        ratingStatuses:
+          $ref: "#/components/schemas/RatingStatusMap"
         photoPath:
           type: string
         photoPaths:
@@ -1116,6 +1122,8 @@ components:
           type: ["string", "null"]
         growthHabit:
           type: ["string", "null"]
+        ratingStatuses:
+          $ref: "#/components/schemas/RatingStatusMap"
         photoPath:
           type: ["string", "null"]
         photoPaths:
@@ -1199,6 +1207,8 @@ components:
           type: string
         growthHabit:
           type: string
+        ratingStatuses:
+          $ref: "#/components/schemas/RatingStatusMap"
         photoPath:
           type: string
         photoPaths:
@@ -1273,6 +1283,8 @@ components:
           type: string
         growthHabit:
           type: string
+        ratingStatuses:
+          $ref: "#/components/schemas/RatingStatusMap"
         photoPath:
           type: string
         photoPaths:
@@ -1702,10 +1714,15 @@ components:
       type: object
       required: [id, localId, productLocalId, metric, createdAt, updatedAt]
       properties: { id: { type: number }, localId: { type: string }, productLocalId: { type: string }, locationLocalId: { type: [string, "null"] }, metric: { type: string }, value: { type: [number, "null"] }, notes: { type: [string, "null"] }, createdAt: { type: string }, updatedAt: { type: string } }
+    RatingStatusMap:
+      type: object
+      additionalProperties:
+        type: string
+        enum: [not_observed, not_applicable]
     RatingInput:
       type: object
       required: [localId, productLocalId, metric]
-      properties: { localId: { type: string }, productLocalId: { type: string }, locationLocalId: { type: string }, metric: { type: string }, value: { type: number }, notes: { type: string }, expectedUpdatedAt: { type: [string, "null"] } }
+      properties: { localId: { type: string }, productLocalId: { type: string }, locationLocalId: { type: string }, metric: { type: string }, value: { type: [number, "null"] }, notes: { type: string }, expectedUpdatedAt: { type: [string, "null"] } }
     RatingSyncInput:
       type: object
       required: [entries]

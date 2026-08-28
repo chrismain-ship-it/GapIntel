@@ -37,6 +37,7 @@ export const soybeanEntriesTable = pgTable("soybean_entries", {
   rootKnotNematode: integer("root_knot_nematode"),
   excluder: text("excluder"),
   growthHabit: text("growth_habit"),
+  ratingStatuses: text("rating_statuses"),
   photoPath: text("photo_path"),
   photoPaths: text("photo_paths"),
   notes: text("notes"),

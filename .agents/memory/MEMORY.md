@@ -3,4 +3,5 @@
 - [Offline local mutations](offline-local-mutations.md) — TanStack mutations that only write IndexedDB must use networkMode "always" or they pause indefinitely while offline.
 - [Binary parser isolation](binary-parser-isolation.md) — Run PDF, OCR, and spreadsheet parsers out of process; bundling or same-process workers can break runtimes or threaten API availability.
 - [Sync conflict autosave races](sync-conflict-autosave-races.md) — Preserve revision metadata and conflict state when autosave overlaps an explicit save.
+- [Rating-status sync invariants](rating-status-sync-invariants.md) — Map-level skip changes must expand to metric changes; skipped metrics override numeric rows with one null row.
 - [Playwright on Replit Nix](playwright-replit-nix.md) — Browser tests need Chromium downloaded plus explicit Nix runtime libraries; libgbm is required separately from mesa.

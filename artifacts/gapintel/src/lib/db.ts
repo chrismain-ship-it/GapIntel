@@ -1,5 +1,6 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 import {
+  acceptServerRating,
   legacySnapshotMatchesAllRatings,
   legacySnapshotMatchesProduct,
   legacySnapshotMatchesRating,
@@ -9,6 +10,7 @@ import {
   mergeImportedSourceRows,
   retainImportedSourceImport,
 } from "./plotImportPersistence";
+import type { RatingStatusMap } from "./productCompletion";
 
 export type SyncEntityType = "location" | "corn" | "soybean" | "cotton";
 export type SyncQueueStatus = "pending" | "syncing" | "failed";
@@ -111,6 +113,7 @@ export type CornEntryLocal = SyncMetadata & {
   highYieldEnv?: string | null;
   lowYieldEnv?: string | null;
   highPhTolerance?: string | null;
+  ratingStatuses?: RatingStatusMap;
   photoPath?: string | null;
   photoPaths?: string[];
   notes?: string | null;
@@ -158,6 +161,7 @@ export type SoybeanEntryLocal = SyncMetadata & {
   rootKnotNematode?: number | null;
   excluder?: string | null;
   growthHabit?: string | null;
+  ratingStatuses?: RatingStatusMap;
   photoPath?: string | null;
   photoPaths?: string[];
   notes?: string | null;
@@ -1486,9 +1490,13 @@ export async function resolveSyncConflict(
         [metric]: currentUpdatedAt,
       };
       if (resolution === "reload-server") {
-        (entity as unknown as Record<string, unknown>)[metric] = current.value ?? null;
-        entity.locallyChangedFields = entity.locallyChangedFields?.filter(
-          (field) => field !== metric,
+        acceptServerRating(
+          entity as unknown as Record<string, unknown> & {
+            ratingStatuses?: Record<string, unknown>;
+            locallyChangedFields?: string[];
+          },
+          metric,
+          current.value,
         );
       }
     }

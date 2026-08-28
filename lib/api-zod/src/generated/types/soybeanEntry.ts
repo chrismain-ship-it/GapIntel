@@ -5,6 +5,7 @@
  * GapIntel field data collection API
  * OpenAPI spec version: 0.1.0
  */
+import type { RatingStatusMap } from './ratingStatusMap';
 
 export interface SoybeanEntry {
   id: number;
@@ -58,6 +59,7 @@ export interface SoybeanEntry {
   excluder?: string | null;
   /** @nullable */
   growthHabit?: string | null;
+  ratingStatuses?: RatingStatusMap;
   /** @nullable */
   photoPath?: string | null;
   /** @nullable */

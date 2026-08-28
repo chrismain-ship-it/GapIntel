@@ -44,6 +44,11 @@ import {
   type SoybeanEntryLocal,
   type SyncQueueItem,
 } from "@/lib/db";
+import {
+  buildRatingRows,
+  getSyncChangedFields,
+  selectRatingRowsForSync,
+} from "@/lib/ratingSync";
 
 export const syncQueryKeys = [
   getListLocationsQueryKey(),
@@ -132,49 +137,10 @@ function apiPayload<T extends Record<string, unknown>>(value: T) {
   );
 }
 
-function ratingRows(item: CornEntryLocal | SoybeanEntryLocal | CottonEntryLocal) {
-  const ignored = new Set([
-    ...CLIENT_FIELDS,
-    "localId",
-    "crop",
-    "supplier",
-    "company",
-    "hybridName",
-    "varietyName",
-    "traits",
-    "rm",
-    "maturity",
-    "photoPath",
-    "photoPaths",
-    "notes",
-    "location",
-    "locationLocalId",
-    "latitude",
-    "longitude",
-    "city",
-    "state",
-    "soilTexture",
-    "sourceImportLocalId",
-    "sourceFileName",
-    "importConfidence",
-    "sourceRows",
-  ]);
-  return Object.entries(item)
-    .filter(([key, value]) => !ignored.has(key) && typeof value === "number")
-    .map(([metric, value]) => ({
-      localId: `${item.localId}:rating:${metric}`,
-      productLocalId: item.localId,
-      locationLocalId: item.locationLocalId ?? undefined,
-      metric,
-      value: Number(value),
-      expectedUpdatedAt: item.ratingRevisions?.[metric] ?? null,
-    }));
-}
-
 async function syncProduct(item: CornEntryLocal | SoybeanEntryLocal | CottonEntryLocal) {
-  const allRatings = ratingRows(item);
+  const allRatings = buildRatingRows(item);
   const ratingMetrics = new Set(allRatings.map((rating) => rating.metric));
-  const changedFields = new Set(item.locallyChangedFields ?? []);
+  const changedFields = getSyncChangedFields(item);
   const isExisting = Boolean(item.serverUpdatedAt);
   const ratingOnlyEdit =
     isExisting &&
@@ -295,12 +261,7 @@ async function syncProduct(item: CornEntryLocal | SoybeanEntryLocal | CottonEntr
     }
   }
 
-  const ratings = allRatings.filter(
-    (rating) =>
-      !isExisting ||
-      changedFields.has(rating.metric) ||
-      !item.ratingRevisions?.[rating.metric],
-  );
+  const ratings = selectRatingRowsForSync(item);
   const ratingRevisions: Record<string, string> = {};
   for (const rating of ratings) {
     const result = await syncRatings({ entries: [rating] });

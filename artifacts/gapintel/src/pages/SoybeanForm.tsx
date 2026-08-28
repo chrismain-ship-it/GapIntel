@@ -6,7 +6,12 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { useForm, Controller } from "react-hook-form";
-import { Rating, SegmentedControl, TraitsSelector } from "@/components/FormControls";
+import {
+  Rating,
+  RatingSkipChoices,
+  SegmentedControl,
+  TraitsSelector,
+} from "@/components/FormControls";
 import { MultiPhotoCapture } from "@/components/MultiPhotoCapture";
 import { useLocalSoybeanEntries, useLocalSoybeanEntry, useSaveLocalSoybeanEntry } from "@/hooks/use-local-soybean-entries";
 import { useLocalLocation } from "@/hooks/use-local-locations";
@@ -18,7 +23,11 @@ import {
   useListRatings,
   useListSoybeanEntries,
 } from "@workspace/api-client-react";
-import { compareProductOrder, getProductCompletion } from "@/lib/productCompletion";
+import {
+  compareProductOrder,
+  getProductCompletion,
+  type RatingSkipStatus,
+} from "@/lib/productCompletion";
 
 const SB_TRAITS = ["XF", "XFS", "E", "ES", "RR", "LL", "VC"];
 const SUPPLIERS = [
@@ -78,6 +87,7 @@ const emptySoybeanForm = {
   rootKnotNematode: 0,
   excluder: "",
   growthHabit: "",
+  ratingStatuses: {},
   photoPaths: [],
   notes: "",
 };
@@ -122,7 +132,16 @@ export function SoybeanForm({ existingEntry: existingEntryProp }: { existingEntr
   const hydratedEntryRef = useRef<string | null>(null);
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
 
-  const { register, handleSubmit, control, watch, reset, formState: { isSubmitting } } = useForm<any>({
+  const {
+    register,
+    handleSubmit,
+    control,
+    watch,
+    reset,
+    getValues,
+    setValue,
+    formState: { isSubmitting },
+  } = useForm<any>({
     defaultValues: emptySoybeanForm,
   });
 
@@ -177,6 +196,7 @@ export function SoybeanForm({ existingEntry: existingEntryProp }: { existingEntr
         rootKnotNematode: data.rootKnotNematode || null,
         excluder: data.excluder || null,
         growthHabit: data.growthHabit || null,
+        ratingStatuses: data.ratingStatuses ?? {},
         photoPath: Array.isArray(data.photoPaths)
           ? data.photoPaths[0] ?? null
           : existingEntry?.photoPath ?? null,
@@ -254,8 +274,63 @@ export function SoybeanForm({ existingEntry: existingEntryProp }: { existingEntr
   const currentIndex = products.findIndex((entry) => entry.localId === localIdRef.current);
   const previousProduct = currentIndex > 0 ? products[currentIndex - 1] : undefined;
   const nextProduct = currentIndex >= 0 ? products[currentIndex + 1] : undefined;
-  const completion = getProductCompletion(watch(), "soybean");
+  const formValues = watch();
+  const ratingStatuses = formValues.ratingStatuses ?? {};
+  const completion = getProductCompletion(formValues, "soybean");
   const locationHref = locationLocalId ? `/locations/soybean/${locationLocalId}` : "/locations/soybean";
+
+  const updateRatingStatus = (name: string, status?: RatingSkipStatus) => {
+    const next = { ...(getValues("ratingStatuses") ?? {}) };
+    if (status) next[name] = status;
+    else delete next[name];
+    setValue("ratingStatuses", next, { shouldDirty: true, shouldTouch: true });
+  };
+
+  const renderRating = (name: string) => (
+    <Controller
+      name={name}
+      control={control}
+      render={({ field }) => (
+        <Rating
+          value={field.value || 0}
+          status={ratingStatuses[name]}
+          onChange={(value) => {
+            field.onChange(value);
+            updateRatingStatus(name);
+          }}
+          onStatusChange={(status) => {
+            field.onChange(0);
+            updateRatingStatus(name, status);
+          }}
+        />
+      )}
+    />
+  );
+
+  const renderSegment = (
+    name: string,
+    options: Array<{ label: string; value: string }>,
+  ) => (
+    <Controller
+      name={name}
+      control={control}
+      render={({ field }) => (
+        <SegmentedControl
+          options={options}
+          value={field.value || ""}
+          status={ratingStatuses[name]}
+          onChange={(value) => {
+            field.onChange(value);
+            updateRatingStatus(name);
+          }}
+          onStatusChange={(status) => {
+            field.onChange("");
+            updateRatingStatus(name, status);
+          }}
+        />
+      )}
+    />
+  );
 
   const onSubmit = async (data: any) => {
     const saved = await saveLocal(data, true);
@@ -289,7 +364,12 @@ export function SoybeanForm({ existingEntry: existingEntryProp }: { existingEntr
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-4">
           <div className="flex items-center gap-2 text-sm font-semibold">
             <CheckCircle2 size={17} className={completion.status === "complete" ? "text-emerald-600" : "text-primary"} />
-            {completion.status === "complete" ? "Complete" : `${completion.completed} of ${completion.total} ratings complete`}
+            <span>
+              {completion.status === "complete" ? "Complete" : `${completion.completed} of ${completion.total} ratings complete`}
+              <span className="ml-2 text-muted-foreground">
+                · {completion.rated} rated · {completion.skipped} skipped
+              </span>
+            </span>
           </div>
           <span className="text-xs text-muted-foreground">
             {saveState === "saving" ? "Saving locally…" : saveState === "saved" ? "Saved locally" : saveState === "error" ? "Local save failed" : "Autosave on"}
@@ -340,37 +420,31 @@ export function SoybeanForm({ existingEntry: existingEntryProp }: { existingEntr
 
           <div className="space-y-3">
             <Label className="text-base text-muted-foreground">Plant Height</Label>
-            <Controller name="plantHeight" control={control}
-              render={({ field }) => <SegmentedControl options={PLANT_HEIGHTS} value={field.value} onChange={field.onChange} />} />
+            {renderSegment("plantHeight", PLANT_HEIGHTS)}
           </div>
 
           <div className="space-y-3">
             <Label className="text-base text-muted-foreground">Plant Type</Label>
-            <Controller name="plantType" control={control}
-              render={({ field }) => <SegmentedControl options={PLANT_TYPES} value={field.value} onChange={field.onChange} />} />
+            {renderSegment("plantType", PLANT_TYPES)}
           </div>
 
           <div className="space-y-3">
             <Label className="text-base text-muted-foreground">Growth Habit</Label>
-            <Controller name="growthHabit" control={control}
-              render={({ field }) => <SegmentedControl options={GROWTH_HABIT} value={field.value} onChange={field.onChange} />} />
+            {renderSegment("growthHabit", GROWTH_HABIT)}
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-2">
             <div className="space-y-3">
               <Label className="text-base">Standability</Label>
-              <Controller name="standability" control={control}
-                render={({ field }) => <Rating value={field.value || 0} onChange={field.onChange} />} />
+              {renderRating("standability")}
             </div>
             <div className="space-y-3">
               <Label className="text-base">Stress Tolerance</Label>
-              <Controller name="stressTolerance" control={control}
-                render={({ field }) => <Rating value={field.value || 0} onChange={field.onChange} />} />
+              {renderRating("stressTolerance")}
             </div>
             <div className="space-y-3">
               <Label className="text-base">Emergence</Label>
-              <Controller name="emergence" control={control}
-                render={({ field }) => <Rating value={field.value || 0} onChange={field.onChange} />} />
+              {renderRating("emergence")}
             </div>
           </div>
         </div>
@@ -381,18 +455,41 @@ export function SoybeanForm({ existingEntry: existingEntryProp }: { existingEntr
 
           <div className="space-y-2">
             <Label htmlFor="scnSource" className="text-base">SCN Source</Label>
-            <Input id="scnSource" {...register("scnSource")} className="h-12" placeholder="e.g. PI 88788" />
+            <Input
+              id="scnSource"
+              {...register("scnSource", { onChange: () => updateRatingStatus("scnSource") })}
+              className="h-12"
+              placeholder="e.g. PI 88788"
+            />
+            <RatingSkipChoices
+              status={ratingStatuses.scnSource}
+              onChange={(status) => {
+                setValue("scnSource", "");
+                updateRatingStatus("scnSource", status);
+              }}
+            />
           </div>
 
           <div className="space-y-2">
             <Label htmlFor="prrGene" className="text-base">PRR Gene</Label>
-            <Input id="prrGene" {...register("prrGene")} className="h-12" placeholder="e.g. Rps1c" />
+            <Input
+              id="prrGene"
+              {...register("prrGene", { onChange: () => updateRatingStatus("prrGene") })}
+              className="h-12"
+              placeholder="e.g. Rps1c"
+            />
+            <RatingSkipChoices
+              status={ratingStatuses.prrGene}
+              onChange={(status) => {
+                setValue("prrGene", "");
+                updateRatingStatus("prrGene", status);
+              }}
+            />
           </div>
 
           <div className="space-y-3">
             <Label className="text-base">PRR Field Tolerance</Label>
-            <Controller name="prrFieldTolerance" control={control}
-              render={({ field }) => <Rating value={field.value || 0} onChange={field.onChange} />} />
+            {renderRating("prrFieldTolerance")}
           </div>
         </div>
 
@@ -402,20 +499,17 @@ export function SoybeanForm({ existingEntry: existingEntryProp }: { existingEntr
 
           <div className="space-y-3">
             <Label className="text-base text-muted-foreground">Low Yield Environment</Label>
-            <Controller name="lowYieldEnv" control={control}
-              render={({ field }) => <SegmentedControl options={TOLERANCE} value={field.value} onChange={field.onChange} />} />
+            {renderSegment("lowYieldEnv", TOLERANCE)}
           </div>
 
           <div className="space-y-3">
             <Label className="text-base text-muted-foreground">High Yield Environment</Label>
-            <Controller name="highYieldEnv" control={control}
-              render={({ field }) => <SegmentedControl options={TOLERANCE} value={field.value} onChange={field.onChange} />} />
+            {renderSegment("highYieldEnv", TOLERANCE)}
           </div>
 
           <div className="space-y-3">
             <Label className="text-base text-muted-foreground">Excluder</Label>
-            <Controller name="excluder" control={control}
-              render={({ field }) => <SegmentedControl options={EXCLUDER} value={field.value} onChange={field.onChange} />} />
+            {renderSegment("excluder", EXCLUDER)}
           </div>
         </div>
 
@@ -435,8 +529,7 @@ export function SoybeanForm({ existingEntry: existingEntryProp }: { existingEntr
             ].map(({ name, label }) => (
               <div key={name} className="space-y-3">
                 <Label className="text-base">{label}</Label>
-                <Controller name={name} control={control}
-                  render={({ field }) => <Rating value={field.value || 0} onChange={field.onChange} />} />
+                {renderRating(name)}
               </div>
             ))}
           </div>

@@ -19,6 +19,8 @@ type CornSeed = {
   normalizedServerUpdatedAt?: string | null;
   locallyChangedFields?: string[];
   emergence?: number | null;
+  ratingStatuses?: Record<string, "not_observed" | "not_applicable">;
+  ratingRevisions?: Record<string, string>;
   photoPaths?: string[];
 };
 
@@ -104,6 +106,7 @@ async function seedSyncRecords(
           traits: null,
           rm: null,
           emergence: product.emergence ?? null,
+          ratingStatuses: product.ratingStatuses ?? {},
           photoPath: product.photoPaths?.[0] ?? null,
           photoPaths: product.photoPaths ?? [],
           notes: null,
@@ -117,7 +120,7 @@ async function seedSyncRecords(
           serverId: product.serverId ?? null,
           serverUpdatedAt: product.serverUpdatedAt ?? null,
           normalizedServerUpdatedAt: product.normalizedServerUpdatedAt ?? null,
-          ratingRevisions: {},
+          ratingRevisions: product.ratingRevisions ?? {},
           locallyChangedFields: product.locallyChangedFields ?? [],
           syncStatus: "pending",
           lastSyncError: null,
@@ -290,6 +293,82 @@ test("keeps a newer edit queued when the previous revision is in flight", async 
   const state = await readSyncState(page, productLocalId);
   expect(state.item.recordUpdatedAt).toBe(state.entry.updatedAt);
   expect(firstPayload.entries[0].hybridName).toBe(firstName);
+});
+
+test("clears an existing normalized rating when the field is intentionally skipped", async ({
+  page,
+}) => {
+  const productLocalId = unique("skipped-rating-product");
+  const locationLocalId = unique("skipped-rating-location");
+  const timestamp = new Date().toISOString();
+  const ratingLocalId = `${productLocalId}:rating:emergence`;
+  const ratingRequests: any[] = [];
+  let normalizedProductRequests = 0;
+
+  await page.route("**/api/corn-entries/sync", async (route) => {
+    const body = route.request().postDataJSON();
+    expect(body.entries[0].ratingStatuses).toEqual({ emergence: "not_observed" });
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        synced: 1,
+        errors: 0,
+        ids: [987654],
+        revisions: { [productLocalId]: new Date().toISOString() },
+      }),
+    });
+  });
+  await page.route("**/api/products/sync", async (route) => {
+    normalizedProductRequests += 1;
+    await route.continue();
+  });
+  await page.route("**/api/ratings/sync", async (route) => {
+    const body = route.request().postDataJSON();
+    ratingRequests.push(body);
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        synced: 1,
+        errors: 0,
+        ids: [123456],
+        revisions: { [ratingLocalId]: new Date().toISOString() },
+      }),
+    });
+  });
+
+  await openExistingDatabase(page);
+  await seedSyncRecords(page, undefined, {
+    localId: productLocalId,
+    locationLocalId,
+    hybridName: unique("Skipped rating hybrid"),
+    updatedAt: timestamp,
+    serverId: 987654,
+    serverUpdatedAt: timestamp,
+    normalizedServerUpdatedAt: timestamp,
+    emergence: 4,
+    ratingStatuses: { emergence: "not_observed" },
+    ratingRevisions: { emergence: timestamp },
+    locallyChangedFields: ["ratingStatuses"],
+  });
+
+  await expect.poll(() => ratingRequests.length).toBe(1);
+  expect(ratingRequests[0].entries).toEqual([
+    expect.objectContaining({
+      localId: ratingLocalId,
+      metric: "emergence",
+      value: null,
+      expectedUpdatedAt: timestamp,
+    }),
+  ]);
+  expect(normalizedProductRequests).toBe(0);
+  await expect
+    .poll(async () => (await readSyncState(page, productLocalId)).entry)
+    .toMatchObject({
+      syncStatus: "synced",
+      ratingStatuses: { emergence: "not_observed" },
+    });
 });
 
 for (const failure of [

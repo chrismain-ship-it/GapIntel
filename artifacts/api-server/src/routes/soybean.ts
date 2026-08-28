@@ -15,15 +15,49 @@ import { nextRevision, revisionPrecondition, sendSyncConflict } from "../lib/syn
 
 const router: IRouter = Router();
 
-function ser<T extends Record<string, any>>(data: T): T & { photoPaths: string | null } {
-  const { photoPaths, ...rest } = data;
+const soybeanRatingFields = new Set([
+  "plantHeight", "plantType", "standability", "stressTolerance", "emergence",
+  "scnSource", "prrGene", "prrFieldTolerance", "ironDeficiencyChlorosis",
+  "brownStemRot", "suddenDeathSyndrome", "soybeanWhiteMold", "frogeyeLeafSpot",
+  "lowYieldEnv", "highYieldEnv", "southernStemCanker", "rootKnotNematode",
+  "excluder", "growthHabit",
+]);
+
+function ser<T extends Record<string, any>>(
+  data: T,
+): Omit<T, "photoPaths" | "ratingStatuses"> & {
+  photoPaths: string | null;
+  ratingStatuses: string | null;
+} {
+  const { photoPaths, ratingStatuses, ...rest } = data;
+  const suppliedStatuses =
+    ratingStatuses && typeof ratingStatuses === "object" && !Array.isArray(ratingStatuses)
+      ? ratingStatuses
+      : {};
+  const statuses = Object.fromEntries(
+    Object.entries(suppliedStatuses).filter(
+      ([field, status]) =>
+        soybeanRatingFields.has(field) &&
+        (status === "not_observed" || status === "not_applicable"),
+    ),
+  );
+  const clearedRatings = Object.fromEntries(Object.keys(statuses).map((field) => [field, null]));
   return {
     ...rest,
+    ...clearedRatings,
     photoPaths: Array.isArray(photoPaths) && photoPaths.length ? JSON.stringify(photoPaths) : null,
-  } as T & { photoPaths: string | null };
+    ratingStatuses: Object.keys(statuses).length ? JSON.stringify(statuses) : null,
+  } as Omit<T, "photoPaths" | "ratingStatuses"> & {
+    photoPaths: string | null;
+    ratingStatuses: string | null;
+  };
 }
 function des(row: Record<string, any>): Record<string, any> {
-  return { ...row, photoPaths: row.photoPaths ? JSON.parse(row.photoPaths) : [] };
+  return {
+    ...row,
+    photoPaths: row.photoPaths ? JSON.parse(row.photoPaths) : [],
+    ratingStatuses: row.ratingStatuses ? JSON.parse(row.ratingStatuses) : {},
+  };
 }
 
 // List soybean entries
