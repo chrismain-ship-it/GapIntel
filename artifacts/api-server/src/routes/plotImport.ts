@@ -149,6 +149,8 @@ type ExtractionResult = {
 };
 
 async function createExtractionCgroup() {
+  if (process.env.GAPINTEL_DISABLE_EXTRACTION_CGROUP === "1") return undefined;
+
   const cgroupPath = path.join(
     "/sys/fs/cgroup",
     `gapintel-extract-${process.pid}-${randomUUID()}`,

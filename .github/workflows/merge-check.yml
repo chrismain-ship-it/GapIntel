@@ -73,4 +73,6 @@ jobs:
           fi
 
       - name: Run full app test suite
+        env:
+          GAPINTEL_DISABLE_EXTRACTION_CGROUP: "1"
         run: pnpm run test
