@@ -7,6 +7,7 @@ A PWA field data collection app for agricultural sales reps to rate corn hybrid 
 - `pnpm --filter @workspace/api-server run dev` — run the API server
 - `pnpm --filter @workspace/gapintel run dev` — run the frontend PWA
 - `pnpm run typecheck` — full typecheck across all packages
+- `pnpm run validate:api-codegen` — regenerate API clients and schemas, fail on generated-file drift, then build library declarations before artifact typechecks
 - `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
 - `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
 - Required env: `DATABASE_URL` — Postgres connection string
@@ -58,8 +59,8 @@ A PWA field data collection app for agricultural sales reps to rate corn hybrid 
 
 ## Gotchas
 
-- After changing `lib/api-spec/openapi.yaml`, run codegen then apply the `sed` fix: `sed -i 's/zod\\.int()/zod.number()/g' lib/api-zod/src/generated/api.ts lib/api-client-react/src/generated/api.ts lib/api-client-react/src/generated/api.schemas.ts`
-- The codegen script (`pnpm --filter @workspace/api-spec run codegen`) does both orval + typecheck:libs. Run it then apply the sed patch before checking types.
+- After changing `lib/api-spec/openapi.yaml`, run `pnpm --filter @workspace/api-spec run codegen`; it applies the Zod compatibility fix and builds library declarations.
+- Before merging API contract changes, run `pnpm run validate:api-codegen` from a clean generated-source checkout. It catches stale generated files and typechecks artifact packages after the declaration build.
 
 ## Pointers
 
