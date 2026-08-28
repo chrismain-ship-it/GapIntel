@@ -18,10 +18,10 @@ import { EntryDetail } from '@/pages/EntryDetail';
 import { SoybeanList } from '@/pages/SoybeanList';
 import { SoybeanForm } from '@/pages/SoybeanForm';
 import { SoybeanDetail } from '@/pages/SoybeanDetail';
-import { CottonList } from '@/pages/CottonList';
-import { CottonForm } from '@/pages/CottonForm';
-import { CottonDetail } from '@/pages/CottonDetail';
 import { Admin } from '@/pages/Admin';
+import { LocationList } from '@/pages/LocationList';
+import { NewLocation } from '@/pages/NewLocation';
+import { LocationDetail } from '@/pages/LocationDetail';
 
 const queryClient = new QueryClient();
 
@@ -31,14 +31,14 @@ function Router() {
       <RoutedErrorBoundary>
         <Switch>
           <Route path="/" component={Dashboard} />
+          <Route path="/locations/:crop" component={LocationList} />
+          <Route path="/locations/:crop/new" component={NewLocation} />
+          <Route path="/locations/:crop/:id" component={LocationDetail} />
           <Route path="/corn/new" component={CornForm} />
           <Route path="/corn/:id" component={EntryDetail} />
           <Route path="/soybeans" component={SoybeanList} />
-          <Route path="/soybeans/new" component={SoybeanForm} />
+          <Route path="/soybeans/new">{() => <SoybeanForm />}</Route>
           <Route path="/soybeans/:id" component={SoybeanDetail} />
-          <Route path="/cotton" component={CottonList} />
-          <Route path="/cotton/new" component={CottonForm} />
-          <Route path="/cotton/:id" component={CottonDetail} />
           <Route path="/admin" component={Admin} />
           <Route component={NotFound} />
         </Switch>

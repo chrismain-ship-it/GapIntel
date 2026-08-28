@@ -136,6 +136,28 @@ export type CottonEntryLocal = {
   updatedAt: string;
 };
 
+// ─── Locations ────────────────────────────────────────────────────────────────
+export type LocationCrop = "corn" | "soybean";
+
+export type LocationLocal = {
+  localId: string;
+  crop: LocationCrop;
+  brandSupplierName: string;
+  locationName: string;
+  latitude: number | null;
+  longitude: number | null;
+  gpsAccuracyM?: number | null;
+  observationDate?: string | null;
+  observer?: string | null;
+  county?: string | null;
+  state?: string | null;
+  locationNotes?: string | null;
+  syncStatus: "local_only" | "pending" | "synced" | "failed";
+  serverId: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
 // ─── IDB Schema ───────────────────────────────────────────────────────────────
 interface GapIntelDB extends DBSchema {
   cornEntries: {
@@ -153,13 +175,18 @@ interface GapIntelDB extends DBSchema {
     value: CottonEntryLocal;
     indexes: { 'by-syncStatus': string; 'by-createdAt': string };
   };
+  locations: {
+    key: string;
+    value: LocationLocal;
+    indexes: { 'by-crop': string; 'by-syncStatus': string; 'by-createdAt': string };
+  };
 }
 
 let dbPromise: Promise<IDBPDatabase<GapIntelDB>> | null = null;
 
 async function getDB() {
   if (!dbPromise) {
-    dbPromise = openDB<GapIntelDB>('GapIntelDB', 3, {
+    dbPromise = openDB<GapIntelDB>('GapIntelDB', 4, {
       upgrade(db, oldVersion) {
         if (oldVersion < 1) {
           if (!db.objectStoreNames.contains('cornEntries')) {
@@ -182,10 +209,55 @@ async function getDB() {
             store.createIndex('by-createdAt', 'createdAt');
           }
         }
+        if (oldVersion < 4) {
+          if (!db.objectStoreNames.contains('locations')) {
+            const store = db.createObjectStore('locations', { keyPath: 'localId' });
+            store.createIndex('by-crop', 'crop');
+            store.createIndex('by-syncStatus', 'syncStatus');
+            store.createIndex('by-createdAt', 'createdAt');
+          }
+        }
       },
     });
   }
   return dbPromise;
+}
+
+// ─── Location CRUD ────────────────────────────────────────────────────────────
+export async function getAllLocations(crop?: LocationCrop): Promise<LocationLocal[]> {
+  const db = await getDB();
+  const tx = db.transaction("locations", "readonly");
+  const index = tx.objectStore("locations").index("by-createdAt");
+  let cursor = await index.openCursor(null, "prev");
+  const locations: LocationLocal[] = [];
+  while (cursor) {
+    if (!crop || cursor.value.crop === crop) locations.push(cursor.value);
+    cursor = await cursor.continue();
+  }
+  return locations;
+}
+
+export async function getLocation(localId: string): Promise<LocationLocal | undefined> {
+  const db = await getDB();
+  return db.get("locations", localId);
+}
+
+export async function saveLocation(location: LocationLocal): Promise<string> {
+  const db = await getDB();
+  await db.put("locations", location);
+  return location.localId;
+}
+
+export async function deleteLocation(localId: string): Promise<void> {
+  const db = await getDB();
+  await db.delete("locations", localId);
+}
+
+export async function getPendingLocations(): Promise<LocationLocal[]> {
+  const db = await getDB();
+  const tx = db.transaction("locations", "readonly");
+  const pending = await tx.objectStore("locations").index("by-syncStatus").getAll("pending");
+  return pending;
 }
 
 // ─── Corn CRUD ────────────────────────────────────────────────────────────────

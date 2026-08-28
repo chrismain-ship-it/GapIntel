@@ -55,6 +55,7 @@ export function SoybeanForm({ existingEntry }: { existingEntry?: SoybeanEntryLoc
   const markSynced = useMarkSoybeanSynced();
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const locationFromQuery = new URLSearchParams(window.location.search).get("location") || "";
 
   const { register, handleSubmit, control, formState: { isSubmitting } } = useForm<any>({
     defaultValues: existingEntry
@@ -96,7 +97,7 @@ export function SoybeanForm({ existingEntry }: { existingEntry?: SoybeanEntryLoc
           growthHabit: "",
           photoPaths: [],
           notes: "",
-          locationData: { location: '', latitude: null, longitude: null, city: '', state: '', soilTexture: '' },
+          locationData: { location: locationFromQuery, latitude: null, longitude: null, city: '', state: '', soilTexture: '' },
         },
   });
 

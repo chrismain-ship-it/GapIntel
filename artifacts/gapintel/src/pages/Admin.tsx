@@ -7,22 +7,17 @@ import {
   useImportCornEntries,
   useExportSoybeanEntries,
   useImportSoybeanEntries,
-  useExportCottonEntries,
-  useImportCottonEntries,
   useVerifyPin,
   getExportCornEntriesQueryKey,
   getExportSoybeanEntriesQueryKey,
-  getExportCottonEntriesQueryKey,
   type ImportInput,
   type SoybeanImportInput,
-  type CottonImportInput,
 } from "@workspace/api-client-react";
 import { useLocalEntries, useLocalPendingEntries, useClearLocalData } from "@/hooks/use-local-entries";
 import { useLocalSoybeanEntries, useLocalPendingSoybeanEntries } from "@/hooks/use-local-soybean-entries";
-import { useLocalCottonEntries, useLocalPendingCottonEntries } from "@/hooks/use-local-cotton-entries";
 import { Input } from "@/components/ui/input";
 
-// Common type for all three import mutations
+// Common type for both supported crop import mutations
 type ImportMutateAsync = (args: { data: { entries: unknown[]; clearExisting: boolean } }) => Promise<unknown>;
 
 export function Admin() {
@@ -38,33 +33,22 @@ export function Admin() {
   const soybeanExportQuery = useExportSoybeanEntries({ 
     query: { enabled: false, queryKey: getExportSoybeanEntriesQueryKey() } 
   });
-  const cottonExportQuery = useExportCottonEntries({ 
-    query: { enabled: false, queryKey: getExportCottonEntriesQueryKey() } 
-  });
-
   // ── Server import mutations ───────────────────────────────────────────────
   const cornImportMutation = useImportCornEntries();
   const soybeanImportMutation = useImportSoybeanEntries();
-  const cottonImportMutation = useImportCottonEntries();
-
   // ── Local data counts (per-crop hooks, same ones Dashboard uses) ──────────
   const { data: cornEntries = [] } = useLocalEntries();
   const { data: cornPending = [] } = useLocalPendingEntries();
   const { data: soybeanEntries = [] } = useLocalSoybeanEntries();
   const { data: soybeanPending = [] } = useLocalPendingSoybeanEntries();
-  const { data: cottonEntries = [] } = useLocalCottonEntries();
-  const { data: cottonPending = [] } = useLocalPendingCottonEntries();
-
-  const totalEntries = cornEntries.length + soybeanEntries.length + cottonEntries.length;
-  const totalPending = cornPending.length + soybeanPending.length + cottonPending.length;
+  const totalEntries = cornEntries.length + soybeanEntries.length;
+  const totalPending = cornPending.length + soybeanPending.length;
 
   const clearLocalData = useClearLocalData();
 
   // ── File input refs (one per crop) ────────────────────────────────────────
   const cornFileRef = useRef<HTMLInputElement>(null);
   const soybeanFileRef = useRef<HTMLInputElement>(null);
-  const cottonFileRef = useRef<HTMLInputElement>(null);
-
   // ── PIN gate ──────────────────────────────────────────────────────────────
   const handlePinSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -96,7 +80,7 @@ export function Admin() {
   };
 
   const handleDownload = async (
-    crop: "corn" | "soybean" | "cotton",
+    crop: "corn" | "soybean",
     refetch: () => Promise<{ data?: unknown }>
   ) => {
     try {
@@ -114,7 +98,7 @@ export function Admin() {
   // ── Upload helpers ────────────────────────────────────────────────────────
   const handleFileChange = async (
     e: React.ChangeEvent<HTMLInputElement>,
-    crop: "corn" | "soybean" | "cotton",
+    crop: "corn" | "soybean",
     importFn: ImportMutateAsync,
     fileRef: React.RefObject<HTMLInputElement | null>
   ) => {
@@ -136,7 +120,7 @@ export function Admin() {
 
   // ── Clear ─────────────────────────────────────────────────────────────────
   const handleClearLocal = async () => {
-    if (window.confirm("WARNING: This will permanently delete all local entries for Corn, Soybean, and Cotton. Unsynced data will be lost. Are you sure?")) {
+    if (window.confirm("WARNING: This will permanently delete all local Corn and Soybean entries. Unsynced data will be lost. Are you sure?")) {
       await clearLocalData.mutateAsync();
       toast({ title: "Local data cleared" });
     }
@@ -184,7 +168,7 @@ export function Admin() {
 
   // ── Admin screen ──────────────────────────────────────────────────────────
   const crops: Array<{
-    key: "corn" | "soybean" | "cotton";
+    key: "corn" | "soybean";
     label: string;
     exportQuery: { isFetching: boolean; refetch: () => Promise<{ data?: unknown }> };
     importMutateAsync: ImportMutateAsync;
@@ -206,14 +190,6 @@ export function Admin() {
       importMutateAsync: soybeanImportMutation.mutateAsync as ImportMutateAsync,
       isPending: soybeanImportMutation.isPending,
       fileRef: soybeanFileRef,
-    },
-    {
-      key: "cotton",
-      label: "Cotton",
-      exportQuery: cottonExportQuery,
-      importMutateAsync: cottonImportMutation.mutateAsync as ImportMutateAsync,
-      isPending: cottonImportMutation.isPending,
-      fileRef: cottonFileRef,
     },
   ];
 
@@ -297,7 +273,7 @@ export function Admin() {
             <h2 className="text-lg font-bold">Danger Zone</h2>
           </div>
           <p className="text-sm text-muted-foreground">
-            Clear all data stored locally on this device for Corn, Soybean, and Cotton. Make sure you have synced first!
+            Clear all data stored locally on this device for Corn and Soybean. Make sure you have synced first!
           </p>
           
           <Button 

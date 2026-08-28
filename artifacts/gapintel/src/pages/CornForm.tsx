@@ -56,6 +56,7 @@ export function CornForm({ existingEntry }: { existingEntry?: CornEntryLocal, pa
   const markSynced = useMarkSynced();
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const locationFromQuery = new URLSearchParams(window.location.search).get("location") || "";
 
   const { register, handleSubmit, control, watch, formState: { isSubmitting } } = useForm<any>({
     defaultValues: existingEntry ? {
@@ -100,7 +101,7 @@ export function CornForm({ existingEntry }: { existingEntry?: CornEntryLocal, pa
       lowYieldEnv: "",
       highPhTolerance: "",
       photoPaths: [],
-      locationData: { location: '', latitude: null, longitude: null, city: '', state: '', soilTexture: '' }
+       locationData: { location: locationFromQuery, latitude: null, longitude: null, city: '', state: '', soilTexture: '' }
     }
   });
 

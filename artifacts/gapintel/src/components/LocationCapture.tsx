@@ -7,12 +7,13 @@ import { cn } from "@/lib/utils";
 import locationIcon from "@assets/Location_1787870391482.png";
 
 export interface LocationData {
-  location: string;
+  location?: string;
   latitude: number | null;
   longitude: number | null;
-  city: string;
-  state: string;
-  soilTexture: string;
+  city?: string;
+  state?: string;
+  soilTexture?: string;
+  gpsAccuracyM?: number | null;
 }
 
 interface LocationCaptureProps {
@@ -45,7 +46,12 @@ export function LocationCapture({ value, onChange }: LocationCaptureProps) {
         const lng = parseFloat(pos.coords.longitude.toFixed(6));
 
         // Accumulate all fields locally so later async steps don't clobber earlier ones
-        let acc: LocationData = { ...value, latitude: lat, longitude: lng };
+        let acc: Partial<LocationData> = {
+          ...value,
+          latitude: lat,
+          longitude: lng,
+          gpsAccuracyM: Number.isFinite(pos.coords.accuracy) ? Math.round(pos.coords.accuracy) : null,
+        };
         onChange(acc);
 
         // Reverse geocode
@@ -137,29 +143,35 @@ export function LocationCapture({ value, onChange }: LocationCaptureProps) {
       )}
 
       {/* Lat / Lng */}
-      {hasCoords && (
-        <div className="grid grid-cols-2 gap-3">
-          <div className="space-y-1.5">
-            <Label className="text-xs text-muted-foreground uppercase tracking-wide">Latitude</Label>
-            <Input
-              type="number"
-              step="0.000001"
-              value={value.latitude ?? ""}
-              onChange={(e) => update({ latitude: parseFloat(e.target.value) || null })}
-              className="h-10 font-mono text-sm"
-            />
-          </div>
-          <div className="space-y-1.5">
-            <Label className="text-xs text-muted-foreground uppercase tracking-wide">Longitude</Label>
-            <Input
-              type="number"
-              step="0.000001"
-              value={value.longitude ?? ""}
-              onChange={(e) => update({ longitude: parseFloat(e.target.value) || null })}
-              className="h-10 font-mono text-sm"
-            />
-          </div>
+      <div className="grid grid-cols-2 gap-3">
+        <div className="space-y-1.5">
+          <Label className="text-xs text-muted-foreground uppercase tracking-wide">Latitude *</Label>
+          <Input
+            type="number"
+            step="0.000001"
+            value={value.latitude ?? ""}
+            onChange={(e) => update({ latitude: e.target.value === "" ? null : Number(e.target.value) })}
+            placeholder="41.5868"
+            className="h-10 font-mono text-sm"
+          />
         </div>
+        <div className="space-y-1.5">
+          <Label className="text-xs text-muted-foreground uppercase tracking-wide">Longitude *</Label>
+          <Input
+            type="number"
+            step="0.000001"
+            value={value.longitude ?? ""}
+            onChange={(e) => update({ longitude: e.target.value === "" ? null : Number(e.target.value) })}
+            placeholder="-93.6250"
+            className="h-10 font-mono text-sm"
+          />
+        </div>
+      </div>
+
+      {hasCoords && value.gpsAccuracyM != null && (
+        <p className="text-xs text-muted-foreground">
+          GPS accuracy: approximately {Math.round(value.gpsAccuracyM)} m
+        </p>
       )}
 
       {/* City / State */}
