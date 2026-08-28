@@ -47,4 +47,6 @@ export interface CornEntryInput {
   city?: string;
   state?: string;
   soilTexture?: string;
+  /** @nullable */
+  expectedUpdatedAt?: string | null;
 }

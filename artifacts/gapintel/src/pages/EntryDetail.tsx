@@ -462,6 +462,7 @@ export function EntryDetail() {
             await saveCornEntry({
               localId: s.localId,
               serverId: s.id ?? null,
+              serverUpdatedAt: s.updatedAt ?? null,
               syncStatus: "synced",
               crop: s.crop || "corn",
               supplier: s.supplier ?? null,

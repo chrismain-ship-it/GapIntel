@@ -16,6 +16,9 @@ import { Dashboard } from '@/pages/Dashboard';
 import { CornForm } from '@/pages/CornForm';
 import { SoybeanList } from '@/pages/SoybeanList';
 import { SoybeanForm } from '@/pages/SoybeanForm';
+import { CottonList } from '@/pages/CottonList';
+import { CottonForm } from '@/pages/CottonForm';
+import { CottonDetail } from '@/pages/CottonDetail';
 import { Admin } from '@/pages/Admin';
 import { LocationList } from '@/pages/LocationList';
 import { NewLocation } from '@/pages/NewLocation';
@@ -41,6 +44,9 @@ function Router() {
           <Route path="/soybeans" component={SoybeanList} />
           <Route path="/soybeans/new">{() => <SoybeanForm />}</Route>
           <Route path="/soybeans/:id" component={SoybeanForm} />
+          <Route path="/cotton" component={CottonList} />
+          <Route path="/cotton/new" component={CottonForm} />
+          <Route path="/cotton/:id" component={CottonDetail} />
           <Route path="/admin" component={Admin} />
           <Route component={NotFound} />
         </Switch>

@@ -5,9 +5,11 @@
  * GapIntel field data collection API
  * OpenAPI spec version: 0.1.0
  */
+import type { SyncResultRevisions } from './syncResultRevisions';
 
 export interface SyncResult {
   synced: number;
   errors: number;
   ids?: number[];
+  revisions?: SyncResultRevisions;
 }

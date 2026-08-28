@@ -11,6 +11,7 @@ import {
   ListCornEntriesQueryParams,
   ImportCornEntriesBody,
 } from "@workspace/api-zod";
+import { nextRevision, revisionPrecondition, sendSyncConflict } from "../lib/syncConflict";
 
 const router: IRouter = Router();
 
@@ -80,11 +81,13 @@ router.post("/corn-entries/sync", async (req, res): Promise<void> => {
   }
 
   const ids: number[] = [];
+  const revisions: Record<string, string> = {};
   let errors = 0;
 
   for (const entry of parsed.data.entries) {
     try {
-      const values = { ...ser(entry), syncStatus: "synced" };
+      const { expectedUpdatedAt, ...input } = entry;
+      const values = { ...ser(input), syncStatus: "synced" };
       const query = db
         .insert(cornEntriesTable)
         .values(values);
@@ -92,17 +95,35 @@ router.post("/corn-entries/sync", async (req, res): Promise<void> => {
         ? await query
             .onConflictDoUpdate({
               target: cornEntriesTable.localId,
-              set: { ...values, updatedAt: new Date() },
+              set: { ...values, updatedAt: nextRevision(cornEntriesTable.updatedAt) },
+              setWhere: revisionPrecondition(
+                cornEntriesTable.updatedAt,
+                expectedUpdatedAt,
+              ),
             })
             .returning()
         : await query.returning();
+      if (!upserted && entry.localId) {
+        const [current] = await db
+          .select()
+          .from(cornEntriesTable)
+          .where(eq(cornEntriesTable.localId, entry.localId));
+        sendSyncConflict(res, {
+          entityType: "corn",
+          localId: entry.localId,
+          expectedUpdatedAt: expectedUpdatedAt ?? undefined,
+          currentRecord: current ? des(current) : null,
+        });
+        return;
+      }
       ids.push(upserted.id);
+      if (entry.localId) revisions[entry.localId] = upserted.updatedAt.toISOString();
     } catch {
       errors++;
     }
   }
 
-  res.json({ synced: ids.length, errors, ids });
+  res.json({ synced: ids.length, errors, ids, revisions });
 });
 
 // Export all entries

@@ -12,6 +12,11 @@ import { LocationCapture } from "@/components/LocationCapture";
 import { useSaveLocalCottonEntry, useLocalCottonEntry } from "@/hooks/use-local-cotton-entries";
 import type { CottonEntryLocal } from "@/lib/db";
 import { useSyncStatus } from "@/providers/SyncProvider";
+import {
+  useListCottonEntries,
+  useListProducts,
+  useListRatings,
+} from "@workspace/api-client-react";
 
 // ─── Option sets ──────────────────────────────────────────────────────────────
 const COMPANIES = [
@@ -129,7 +134,39 @@ function NumInput({ label, name, register, placeholder, unit }: {
 export function CottonForm() {
   const { id } = useParams<{ id?: string }>();
   const [, setLocation] = useLocation();
-  const { data: existingEntry } = useLocalCottonEntry(id);
+  const { data: localEntry } = useLocalCottonEntry(id);
+  const { data: serverEntries = [] } = useListCottonEntries();
+  const { data: serverProducts = [] } = useListProducts();
+  const { data: serverRatings = [] } = useListRatings();
+  const serverEntry = serverEntries.find((entry) => entry.localId === id);
+  const normalizedProduct = serverProducts.find((product) => product.localId === id);
+  const serverRatingRevisions = Object.fromEntries(
+    serverRatings
+      .filter((rating) => rating.productLocalId === id)
+      .map((rating) => [rating.metric, rating.updatedAt]),
+  );
+  const existingEntry = localEntry
+    ? {
+        ...localEntry,
+        normalizedServerUpdatedAt:
+          localEntry.normalizedServerUpdatedAt ?? normalizedProduct?.updatedAt ?? null,
+        ratingRevisions:
+          Object.keys(localEntry.ratingRevisions ?? {}).length > 0
+            ? localEntry.ratingRevisions
+            : serverRatingRevisions,
+      }
+    : serverEntry?.localId
+      ? {
+          ...serverEntry,
+          localId: serverEntry.localId,
+          serverId: serverEntry.id,
+          serverUpdatedAt: serverEntry.updatedAt,
+          normalizedServerUpdatedAt: normalizedProduct?.updatedAt ?? null,
+          ratingRevisions: serverRatingRevisions,
+          syncStatus: "synced" as const,
+          photoPaths: serverEntry.photoPaths ?? [],
+        } as CottonEntryLocal
+      : undefined;
   const saveMutation = useSaveLocalCottonEntry();
   const { syncNow } = useSyncStatus();
   const { toast } = useToast();
@@ -226,6 +263,9 @@ export function CottonForm() {
         state: loc.state || null,
         soilTexture: loc.soilTexture || null,
         locationLocalId: existingEntry?.locationLocalId || locationLocalIdFromQuery || null,
+        serverUpdatedAt: existingEntry?.serverUpdatedAt ?? null,
+        normalizedServerUpdatedAt: existingEntry?.normalizedServerUpdatedAt ?? null,
+        ratingRevisions: existingEntry?.ratingRevisions ?? {},
         syncStatus: "pending",
         serverId: existingEntry?.serverId || null,
         createdAt: existingEntry?.createdAt || new Date().toISOString(),

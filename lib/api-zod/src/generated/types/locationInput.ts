@@ -28,4 +28,6 @@ export interface LocationInput {
   state?: string | null;
   /** @nullable */
   locationNotes?: string | null;
+  /** @nullable */
+  expectedUpdatedAt?: string | null;
 }

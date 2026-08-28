@@ -12,4 +12,6 @@ export interface ProductInput {
   name: string;
   supplier?: string;
   locationLocalId?: string;
+  /** @nullable */
+  expectedUpdatedAt?: string | null;
 }

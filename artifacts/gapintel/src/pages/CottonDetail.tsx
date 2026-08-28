@@ -12,6 +12,7 @@ import { MultiPhotoCapture } from "@/components/MultiPhotoCapture";
 import { LocationCapture, type LocationData } from "@/components/LocationCapture";
 import { cn } from "@/lib/utils";
 import type { CottonEntryLocal } from "@/lib/db";
+import { listProducts, listRatings } from "@workspace/api-client-react";
 
 // ─── Option sets ──────────────────────────────────────────────────────────────
 const COMPANIES = [
@@ -318,13 +319,25 @@ export function CottonDetail() {
   useEffect(() => {
     if (!isLoading && !entry && id && !importStartedRef.current && !notFound) {
       importStartedRef.current = true;
-      fetch(`/api/cotton-entries/local/${id}`)
-        .then((r) => r.ok ? r.json() : null)
-        .then(async (s: any) => {
+      Promise.all([
+        fetch(`/api/cotton-entries/local/${id}`).then((r) => r.ok ? r.json() : null),
+        listProducts(),
+        listRatings(),
+      ])
+        .then(async ([s, products, ratings]: [any, Awaited<ReturnType<typeof listProducts>>, Awaited<ReturnType<typeof listRatings>>]) => {
           if (s?.localId) {
+            const normalizedProduct = products.find((product) => product.localId === s.localId);
+            const ratingRevisions = Object.fromEntries(
+              ratings
+                .filter((rating) => rating.productLocalId === s.localId)
+                .map((rating) => [rating.metric, rating.updatedAt]),
+            );
             await saveCottonEntry({
               localId: s.localId,
               serverId: s.id ?? null,
+              serverUpdatedAt: s.updatedAt ?? null,
+              normalizedServerUpdatedAt: normalizedProduct?.updatedAt ?? null,
+              ratingRevisions,
               syncStatus: "synced",
               crop: s.crop || "cotton",
               company: s.company ?? null,

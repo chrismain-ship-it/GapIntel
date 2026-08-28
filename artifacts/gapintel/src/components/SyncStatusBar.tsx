@@ -3,13 +3,70 @@ import { Button } from "@/components/ui/button";
 import { useSyncStatus } from "@/providers/SyncProvider";
 
 export function SyncStatusBar() {
-  const { online, pending, failed, syncing, lastError, refreshing, syncNow, retryFailed } =
-    useSyncStatus();
+  const {
+    online,
+    pending,
+    failed,
+    syncing,
+    lastError,
+    conflicts,
+    refreshing,
+    syncNow,
+    retryFailed,
+    resolveConflict,
+  } = useSyncStatus();
   const active = pending + syncing;
+  const conflict = conflicts[0];
 
   if (online && active === 0 && failed === 0) return null;
 
   const failedState = failed > 0;
+  if (conflict) {
+    const isRating = conflict.serverEntityType === "rating";
+    const metric =
+      isRating && typeof conflict.currentRecord?.metric === "string"
+        ? ` “${conflict.currentRecord.metric}”`
+        : "";
+    return (
+      <div
+        className="border-b border-orange-300 bg-orange-50 px-4 py-3 text-sm text-orange-950"
+        role="alert"
+      >
+        <div className="mx-auto flex max-w-5xl flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex min-w-0 items-start gap-2">
+            <AlertCircle className="mt-0.5 shrink-0" size={18} />
+            <div>
+              <p className="font-semibold">This item changed on another device.</p>
+              <p className="text-orange-800">
+                {isRating
+                  ? `Choose which value to keep for rating${metric}. Your local edit is still saved.`
+                  : "Keep your local edit and merge it over the latest version, or reload the server version. Your local edit is preserved until you choose."}
+              </p>
+            </div>
+          </div>
+          <div className="flex shrink-0 gap-2">
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={refreshing}
+              onClick={() => void resolveConflict(conflict, "reload-server")}
+            >
+              Reload server
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              disabled={refreshing}
+              onClick={() => void resolveConflict(conflict, "keep-local")}
+            >
+              Keep my edit
+            </Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
   return (
     <div
       className={`border-b px-4 py-2 text-sm ${

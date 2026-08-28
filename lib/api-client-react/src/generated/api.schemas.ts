@@ -160,6 +160,8 @@ export interface CornEntryInput {
   city?: string;
   state?: string;
   soilTexture?: string;
+  /** @nullable */
+  expectedUpdatedAt?: string | null;
 }
 
 export interface CornEntryUpdate {
@@ -208,10 +210,13 @@ export interface SyncInput {
   entries: CornEntryInput[];
 }
 
+export type SyncResultRevisions = {[key: string]: string};
+
 export interface SyncResult {
   synced: number;
   errors: number;
   ids?: number[];
+  revisions?: SyncResultRevisions;
 }
 
 export interface ExportData {
@@ -339,6 +344,8 @@ export interface SoybeanEntryInput {
   city?: string;
   state?: string;
   soilTexture?: string;
+  /** @nullable */
+  expectedUpdatedAt?: string | null;
 }
 
 export interface SoybeanEntryUpdate {
@@ -518,6 +525,8 @@ export interface CottonEntryInput {
   city?: string;
   state?: string;
   soilTexture?: string;
+  /** @nullable */
+  expectedUpdatedAt?: string | null;
 }
 
 export interface CottonEntryUpdate {
@@ -650,6 +659,8 @@ export interface LocationInput {
   state?: string | null;
   /** @nullable */
   locationNotes?: string | null;
+  /** @nullable */
+  expectedUpdatedAt?: string | null;
 }
 
 export interface LocationSyncInput {
@@ -675,6 +686,8 @@ export interface ProductInput {
   name: string;
   supplier?: string;
   locationLocalId?: string;
+  /** @nullable */
+  expectedUpdatedAt?: string | null;
 }
 
 export interface ProductSyncInput {
@@ -755,6 +768,8 @@ export interface RatingInput {
   metric: string;
   value?: number;
   notes?: string;
+  /** @nullable */
+  expectedUpdatedAt?: string | null;
 }
 
 export interface RatingSyncInput {

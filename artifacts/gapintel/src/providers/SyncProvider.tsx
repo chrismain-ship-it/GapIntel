@@ -8,7 +8,12 @@ import {
   type ReactNode,
 } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { getSyncSummary, type SyncSummary } from "@/lib/db";
+import {
+  getSyncSummary,
+  resolveSyncConflict,
+  type SyncConflict,
+  type SyncSummary,
+} from "@/lib/db";
 import {
   drainSyncQueue,
   pullServerLocations,
@@ -21,6 +26,10 @@ type SyncContextValue = SyncSummary & {
   refreshing: boolean;
   syncNow: () => Promise<void>;
   retryFailed: () => Promise<void>;
+  resolveConflict: (
+    conflict: SyncConflict,
+    resolution: "keep-local" | "reload-server",
+  ) => Promise<void>;
 };
 
 const EMPTY_SUMMARY: SyncSummary = {
@@ -28,6 +37,7 @@ const EMPTY_SUMMARY: SyncSummary = {
   failed: 0,
   syncing: 0,
   lastError: null,
+  conflicts: [],
 };
 
 const SyncContext = createContext<SyncContextValue>({
@@ -36,6 +46,7 @@ const SyncContext = createContext<SyncContextValue>({
   refreshing: false,
   syncNow: async () => undefined,
   retryFailed: async () => undefined,
+  resolveConflict: async () => undefined,
 });
 
 export function SyncProvider({ children }: { children: ReactNode }) {
@@ -93,6 +104,23 @@ export function SyncProvider({ children }: { children: ReactNode }) {
     }
   }, [refreshQueries, refreshSummary]);
 
+  const resolveConflict = useCallback(
+    async (conflict: SyncConflict, resolution: "keep-local" | "reload-server") => {
+      setRefreshing(true);
+      try {
+        await resolveSyncConflict(conflict, resolution);
+        if (resolution === "keep-local" || conflict.serverEntityType === "rating") {
+          await drainSyncQueue();
+        }
+        await refreshQueries();
+      } finally {
+        await refreshSummary();
+        setRefreshing(false);
+      }
+    },
+    [refreshQueries, refreshSummary],
+  );
+
   useEffect(() => {
     void refreshSummary();
     void syncNow();
@@ -128,8 +156,8 @@ export function SyncProvider({ children }: { children: ReactNode }) {
   }, [refreshSummary, syncNow]);
 
   const value = useMemo(
-    () => ({ ...summary, online, refreshing, syncNow, retryFailed }),
-    [online, refreshing, retryFailed, summary, syncNow],
+    () => ({ ...summary, online, refreshing, syncNow, retryFailed, resolveConflict }),
+    [online, refreshing, resolveConflict, retryFailed, summary, syncNow],
   );
 
   return <SyncContext.Provider value={value}>{children}</SyncContext.Provider>;

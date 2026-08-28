@@ -4,7 +4,12 @@ import {
   getListLocationsQueryKey,
   getListProductsQueryKey,
   getListSoybeanEntriesQueryKey,
+  listCornEntries,
+  listCottonEntries,
   listLocations,
+  listProducts,
+  listRatings,
+  listSoybeanEntries,
   deleteSyncedRecord,
   syncCornEntries,
   syncCottonEntries,
@@ -26,8 +31,12 @@ import {
   markSoybeanAsSynced,
   markSyncItemFailed,
   markSyncItemSyncing,
+  hydrateLegacyServerRecords,
   mergeServerLocations,
+  needsLegacyRevisionHydration,
+  type SyncConflict,
   retryFailedSyncItems,
+  updatePendingSyncRevisions,
   type CornEntryLocal,
   type CottonEntryLocal,
   type LocationLocal,
@@ -46,13 +55,44 @@ export const syncQueryKeys = [
 
 let activeDrain: Promise<void> | null = null;
 
-type SyncResponse = { synced: number; errors: number; ids?: number[] };
+async function hydrateLegacyRevisions() {
+  if (!(await needsLegacyRevisionHydration())) return;
+  const [locations, corn, soybean, cotton, products, ratings] = await Promise.all([
+    listLocations(),
+    listCornEntries(),
+    listSoybeanEntries(),
+    listCottonEntries(),
+    listProducts(),
+    listRatings(),
+  ]);
+  await hydrateLegacyServerRecords({
+    locations,
+    corn,
+    soybean,
+    cotton,
+    products,
+    ratings,
+  });
+}
+
+type SyncResponse = {
+  synced: number;
+  errors: number;
+  ids?: number[];
+  revisions?: Record<string, string>;
+};
 
 function confirmedId(result: SyncResponse, expected: number, label: string) {
   if (result.errors > 0 || result.synced !== expected || result.ids?.length !== expected) {
     throw new Error(`${label} sync was not fully confirmed by the server.`);
   }
   return result.ids[0];
+}
+
+function confirmedRevision(result: SyncResponse, localId: string, label: string) {
+  const revision = result.revisions?.[localId];
+  if (!revision) throw new Error(`${label} sync did not return a server revision.`);
+  return revision;
 }
 
 function withoutNullish<T extends Record<string, unknown>>(value: T) {
@@ -79,6 +119,11 @@ const CLIENT_FIELDS = new Set([
   "lastSyncAttemptAt",
   "createdAt",
   "updatedAt",
+  "serverUpdatedAt",
+  "normalizedServerUpdatedAt",
+  "ratingRevisions",
+  "locallyChangedFields",
+  "legacyServerSnapshot",
 ]);
 
 function apiPayload<T extends Record<string, unknown>>(value: T) {
@@ -122,42 +167,82 @@ function ratingRows(item: CornEntryLocal | SoybeanEntryLocal | CottonEntryLocal)
       locationLocalId: item.locationLocalId ?? undefined,
       metric,
       value: Number(value),
+      expectedUpdatedAt: item.ratingRevisions?.[metric] ?? null,
     }));
 }
 
 async function syncProduct(item: CornEntryLocal | SoybeanEntryLocal | CottonEntryLocal) {
-  const payload = apiPayload(item as unknown as Record<string, unknown>);
-  let serverId: number | undefined;
-
-  if (item.crop === "corn") {
-    const result = await syncCornEntries({
-      entries: [payload as unknown as Parameters<typeof syncCornEntries>[0]["entries"][number]],
-    });
+  const allRatings = ratingRows(item);
+  const ratingMetrics = new Set(allRatings.map((rating) => rating.metric));
+  const changedFields = new Set(item.locallyChangedFields ?? []);
+  const isExisting = Boolean(item.serverUpdatedAt);
+  const ratingOnlyEdit =
+    isExisting &&
+    changedFields.size > 0 &&
+    [...changedFields].every((field) => ratingMetrics.has(field));
+  const payload = {
+    ...apiPayload(item as unknown as Record<string, unknown>),
+    expectedUpdatedAt: item.serverUpdatedAt ?? null,
+  };
+  let serverId = item.serverId ?? undefined;
+  let serverUpdatedAt = item.serverUpdatedAt ?? undefined;
+  if (!ratingOnlyEdit) {
+    let result: SyncResponse;
+    if (item.crop === "corn") {
+      result = await syncCornEntries({
+        entries: [payload as unknown as Parameters<typeof syncCornEntries>[0]["entries"][number]],
+      });
+    } else if (item.crop === "soybean") {
+      result = await syncSoybeanEntries({
+        entries: [payload as unknown as Parameters<typeof syncSoybeanEntries>[0]["entries"][number]],
+      });
+    } else {
+      result = await syncCottonEntries({
+        entries: [payload as unknown as Parameters<typeof syncCottonEntries>[0]["entries"][number]],
+      });
+    }
     serverId = confirmedId(result, 1, "Product");
-  } else if (item.crop === "soybean") {
-    const result = await syncSoybeanEntries({
-      entries: [payload as unknown as Parameters<typeof syncSoybeanEntries>[0]["entries"][number]],
+    serverUpdatedAt = confirmedRevision(result, item.localId, "Product");
+    await updatePendingSyncRevisions(item.crop as "corn" | "soybean" | "cotton", item.localId, {
+      serverUpdatedAt,
     });
-    serverId = confirmedId(result, 1, "Product");
-  } else {
-    const result = await syncCottonEntries({
-      entries: [payload as unknown as Parameters<typeof syncCottonEntries>[0]["entries"][number]],
-    });
-    serverId = confirmedId(result, 1, "Product");
   }
 
-  const normalized = await syncProducts({
-    entries: [
-      {
-        localId: item.localId,
-        crop: item.crop,
-        name: productName(item),
-        supplier: productSupplier(item) ?? undefined,
-        locationLocalId: item.locationLocalId ?? undefined,
-      },
-    ],
-  });
-  confirmedId(normalized, 1, "Normalized product");
+  const normalizedFields = new Set([
+    "crop",
+    "supplier",
+    "company",
+    "hybridName",
+    "varietyName",
+    "locationLocalId",
+  ]);
+  const shouldSyncNormalized =
+    !item.normalizedServerUpdatedAt ||
+    [...changedFields].some((field) => normalizedFields.has(field));
+  let normalizedServerUpdatedAt = item.normalizedServerUpdatedAt ?? undefined;
+  if (shouldSyncNormalized) {
+    const normalized = await syncProducts({
+      entries: [
+        {
+          localId: item.localId,
+          crop: item.crop,
+          name: productName(item),
+          supplier: productSupplier(item) ?? undefined,
+          locationLocalId: item.locationLocalId ?? undefined,
+          expectedUpdatedAt: item.normalizedServerUpdatedAt ?? null,
+        },
+      ],
+    });
+    confirmedId(normalized, 1, "Normalized product");
+    normalizedServerUpdatedAt = confirmedRevision(
+      normalized,
+      item.localId,
+      "Normalized product",
+    );
+    await updatePendingSyncRevisions(item.crop as "corn" | "soybean" | "cotton", item.localId, {
+      normalizedServerUpdatedAt,
+    });
+  }
 
   const importData = item as typeof item & {
     sourceImportLocalId?: string | null;
@@ -210,10 +295,18 @@ async function syncProduct(item: CornEntryLocal | SoybeanEntryLocal | CottonEntr
     }
   }
 
-  const ratings = ratingRows(item);
-  if (ratings.length) {
-    const result = await syncRatings({ entries: ratings });
-    confirmedId(result, ratings.length, "Rating");
+  const ratings = isExisting
+    ? allRatings.filter((rating) => changedFields.has(rating.metric))
+    : allRatings;
+  const ratingRevisions: Record<string, string> = {};
+  for (const rating of ratings) {
+    const result = await syncRatings({ entries: [rating] });
+    confirmedId(result, 1, "Rating");
+    const revision = confirmedRevision(result, rating.localId, "Rating");
+    ratingRevisions[rating.metric] = revision;
+    await updatePendingSyncRevisions(item.crop as "corn" | "soybean" | "cotton", item.localId, {
+      ratingRevisions: { [rating.metric]: revision },
+    });
   }
 
   const paths = item.photoPaths?.length
@@ -232,19 +325,57 @@ async function syncProduct(item: CornEntryLocal | SoybeanEntryLocal | CottonEntr
     confirmedId(result, photos.length, "Photo");
   }
 
-  return serverId;
+  if (serverId == null) {
+    throw new Error("Product sync did not return a server id.");
+  }
+
+  return {
+    serverId,
+    serverUpdatedAt,
+    normalizedServerUpdatedAt,
+    ratingRevisions,
+  };
+}
+
+function syncConflictFromError(error: unknown, item: SyncQueueItem): SyncConflict | undefined {
+  const data = (error as { data?: unknown })?.data;
+  if (!data || typeof data !== "object") return undefined;
+  const record = data as Record<string, unknown>;
+  if (record.code !== "SYNC_CONFLICT" || typeof record.localId !== "string") return undefined;
+  return {
+    code: "SYNC_CONFLICT",
+    serverEntityType:
+      typeof record.entityType === "string" ? record.entityType : item.entityType,
+    parentEntityType: item.entityType,
+    parentLocalId: item.localId,
+    localId: record.localId,
+    expectedUpdatedAt:
+      typeof record.expectedUpdatedAt === "string" ? record.expectedUpdatedAt : undefined,
+    currentRecord:
+      record.currentRecord && typeof record.currentRecord === "object"
+        ? (record.currentRecord as Record<string, unknown>)
+        : null,
+  };
 }
 
 async function syncOne(item: SyncQueueItem) {
   if (!(await markSyncItemSyncing(item))) return;
   if (item.operation === "delete") {
     try {
-      await deleteSyncedRecord(item.entityType, item.localId);
+      await deleteSyncedRecord(item.entityType, item.localId, {
+        headers: item.expectedUpdatedAt
+          ? { "If-Match": item.expectedUpdatedAt }
+          : undefined,
+      });
       await discardSyncItem(item);
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Unknown delete sync error";
-      await markSyncItemFailed(item, message);
-      throw error;
+      const conflict = syncConflictFromError(error, item);
+      const message = conflict
+        ? "This record was changed on another device."
+        : error instanceof Error
+          ? error.message
+          : "Unknown delete sync error";
+      await markSyncItemFailed(item, message, conflict);
     }
     return;
   }
@@ -272,29 +403,62 @@ async function syncOne(item: SyncQueueItem) {
             county: location.county ?? null,
             state: location.state ?? null,
             locationNotes: location.locationNotes ?? null,
+            expectedUpdatedAt: location.serverUpdatedAt ?? null,
           },
         ],
       });
       const serverId = confirmedId(result, 1, "Location");
-      await markLocationAsSynced(location.localId, serverId, item.recordUpdatedAt);
+      const serverUpdatedAt = confirmedRevision(result, location.localId, "Location");
+      await markLocationAsSynced(
+        location.localId,
+        serverId,
+        item.recordUpdatedAt,
+        serverUpdatedAt,
+      );
       return;
     }
 
-    const serverId = await syncProduct(
+    const revisions = await syncProduct(
       entity as CornEntryLocal | SoybeanEntryLocal | CottonEntryLocal,
     );
     if (item.entityType === "corn") {
-      await markAsSynced(item.localId, serverId, item.recordUpdatedAt);
+      await markAsSynced(
+        item.localId,
+        revisions.serverId,
+        item.recordUpdatedAt,
+        revisions.serverUpdatedAt,
+        revisions.normalizedServerUpdatedAt,
+        revisions.ratingRevisions,
+      );
     }
     if (item.entityType === "soybean") {
-      await markSoybeanAsSynced(item.localId, serverId, item.recordUpdatedAt);
+      await markSoybeanAsSynced(
+        item.localId,
+        revisions.serverId,
+        item.recordUpdatedAt,
+        revisions.serverUpdatedAt,
+        revisions.normalizedServerUpdatedAt,
+        revisions.ratingRevisions,
+      );
     }
     if (item.entityType === "cotton") {
-      await markCottonAsSynced(item.localId, serverId, item.recordUpdatedAt);
+      await markCottonAsSynced(
+        item.localId,
+        revisions.serverId,
+        item.recordUpdatedAt,
+        revisions.serverUpdatedAt,
+        revisions.normalizedServerUpdatedAt,
+        revisions.ratingRevisions,
+      );
     }
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Unknown sync error";
-    await markSyncItemFailed(item, message);
+    const conflict = syncConflictFromError(error, item);
+    const message = conflict
+      ? "This record was changed on another device."
+      : error instanceof Error
+        ? error.message
+        : "Unknown sync error";
+    await markSyncItemFailed(item, message, conflict);
   }
 }
 
@@ -302,6 +466,7 @@ export function drainSyncQueue() {
   if (activeDrain) return activeDrain;
   activeDrain = (async () => {
     if (typeof navigator !== "undefined" && !navigator.onLine) return;
+    await hydrateLegacyRevisions();
     const queue = await getSyncQueueItems(true);
     for (const item of queue) await syncOne(item);
   })().finally(() => {

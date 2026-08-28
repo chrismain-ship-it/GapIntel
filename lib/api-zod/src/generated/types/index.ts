@@ -56,4 +56,5 @@ export * from './soybeanImportInput';
 export * from './soybeanSyncInput';
 export * from './syncInput';
 export * from './syncResult';
+export * from './syncResultRevisions';
 export * from './uploadUrlResult';

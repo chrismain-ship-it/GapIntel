@@ -13,4 +13,6 @@ export interface RatingInput {
   metric: string;
   value?: number;
   notes?: string;
+  /** @nullable */
+  expectedUpdatedAt?: string | null;
 }

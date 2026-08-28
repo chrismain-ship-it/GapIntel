@@ -13,7 +13,11 @@ import { useLocalLocation } from "@/hooks/use-local-locations";
 import { useToast } from "@/hooks/use-toast";
 import type { CornEntryLocal } from "@/lib/db";
 import { useSyncStatus } from "@/providers/SyncProvider";
-import { useListCornEntries } from "@workspace/api-client-react";
+import {
+  useListCornEntries,
+  useListProducts,
+  useListRatings,
+} from "@workspace/api-client-react";
 import { compareProductOrder, getProductCompletion } from "@/lib/productCompletion";
 
 const CORN_SUPPLIERS = [
@@ -89,11 +93,24 @@ export function CornForm({ existingEntry: existingEntryProp }: { existingEntry?:
   const { data: localEntry, isLoading } = useLocalEntry(isNew ? undefined : id);
   const { data: localEntries = [] } = useLocalEntries();
   const { data: serverEntries = [] } = useListCornEntries();
+  const { data: serverProducts = [] } = useListProducts();
+  const { data: serverRatings = [] } = useListRatings();
   const serverEntry = !isNew ? serverEntries.find((entry) => entry.localId === id) : undefined;
+  const normalizedProduct = !isNew
+    ? serverProducts.find((product) => product.localId === id)
+    : undefined;
+  const serverRatingRevisions = Object.fromEntries(
+    serverRatings
+      .filter((rating) => rating.productLocalId === id)
+      .map((rating) => [rating.metric, rating.updatedAt]),
+  );
   const existingEntry = existingEntryProp ?? localEntry ?? (serverEntry?.localId ? {
     ...serverEntry,
     localId: serverEntry.localId,
     serverId: serverEntry.id,
+    serverUpdatedAt: serverEntry.updatedAt,
+    normalizedServerUpdatedAt: normalizedProduct?.updatedAt ?? null,
+    ratingRevisions: serverRatingRevisions,
     syncStatus: "synced" as const,
     photoPaths: serverEntry.photoPaths ?? [],
   } as CornEntryLocal : undefined);
@@ -129,6 +146,12 @@ export function CornForm({ existingEntry: existingEntryProp }: { existingEntry?:
           : [],
     });
   }, [existingEntry, reset]);
+
+  useEffect(() => {
+    if (!localEntry && existingEntry?.serverUpdatedAt && existingEntry.syncStatus === "synced") {
+      void saveMutation.mutateAsync(existingEntry);
+    }
+  }, [existingEntry, localEntry, saveMutation]);
 
   const buildEntry = (data: any): CornEntryLocal => {
     const locationName = selectedLocation?.locationName || existingEntry?.location || locationFromQuery;
@@ -179,7 +202,13 @@ export function CornForm({ existingEntry: existingEntryProp }: { existingEntry?:
         sourceFileName: existingEntry?.sourceFileName ?? null,
         importConfidence: existingEntry?.importConfidence ?? null,
         sourceRows: existingEntry?.sourceRows ?? [],
-        
+        serverUpdatedAt: existingEntry?.serverUpdatedAt ?? serverEntry?.updatedAt ?? null,
+        normalizedServerUpdatedAt:
+          existingEntry?.normalizedServerUpdatedAt ?? normalizedProduct?.updatedAt ?? null,
+        ratingRevisions:
+          Object.keys(existingEntry?.ratingRevisions ?? {}).length > 0
+            ? existingEntry?.ratingRevisions
+            : serverRatingRevisions,
         syncStatus: "pending",
         serverId: existingEntry?.serverId || null,
         createdAt: existingEntry?.createdAt || new Date().toISOString(),

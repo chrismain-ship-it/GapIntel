@@ -5,7 +5,11 @@
  * GapIntel field data collection API
  * OpenAPI spec version: 0.1.0
  */
-import * as zod from 'zod';
+import * as baseZod from 'zod';
+
+const zod = Object.assign({}, baseZod, {
+  int: () => baseZod.number().int(),
+});
 
 
 /**
@@ -67,22 +71,22 @@ export const ListCornEntriesResponseItem = zod.object({
   "plantHeight": zod.string().nullish(),
   "earHeight": zod.string().nullish(),
   "earFlex": zod.string().nullish(),
-  "emergence": zod.number().nullish(),
-  "earlyVigor": zod.number().nullish(),
-  "rootRating": zod.number().nullish(),
-  "stalkRating": zod.number().nullish(),
-  "staygreen": zod.number().nullish(),
-  "testWeight": zod.number().nullish(),
-  "droughtTolerance": zod.number().nullish(),
-  "drydown": zod.number().nullish(),
+  "emergence": zod.int().nullish(),
+  "earlyVigor": zod.int().nullish(),
+  "rootRating": zod.int().nullish(),
+  "stalkRating": zod.int().nullish(),
+  "staygreen": zod.int().nullish(),
+  "testWeight": zod.int().nullish(),
+  "droughtTolerance": zod.int().nullish(),
+  "drydown": zod.int().nullish(),
   "dualPurpose": zod.string().nullish(),
-  "greensnap": zod.number().nullish(),
-  "gossWilt": zod.number().nullish(),
-  "grayLeafSpot": zod.number().nullish(),
-  "anthracnose": zod.number().nullish(),
-  "nclb": zod.number().nullish(),
-  "southernRust": zod.number().nullish(),
-  "tarSpot": zod.number().nullish(),
+  "greensnap": zod.int().nullish(),
+  "gossWilt": zod.int().nullish(),
+  "grayLeafSpot": zod.int().nullish(),
+  "anthracnose": zod.int().nullish(),
+  "nclb": zod.int().nullish(),
+  "southernRust": zod.int().nullish(),
+  "tarSpot": zod.int().nullish(),
   "earlyHarvest": zod.string().nullish(),
   "lateHarvest": zod.string().nullish(),
   "highYieldEnv": zod.string().nullish(),
@@ -147,7 +151,8 @@ export const CreateCornEntryBody = zod.object({
   "longitude": zod.number().optional(),
   "city": zod.string().optional(),
   "state": zod.string().optional(),
-  "soilTexture": zod.string().optional()
+  "soilTexture": zod.string().optional(),
+  "expectedUpdatedAt": zod.string().nullish()
 })
 
 export const CreateCornEntryResponse = zod.object({
@@ -162,22 +167,22 @@ export const CreateCornEntryResponse = zod.object({
   "plantHeight": zod.string().nullish(),
   "earHeight": zod.string().nullish(),
   "earFlex": zod.string().nullish(),
-  "emergence": zod.number().nullish(),
-  "earlyVigor": zod.number().nullish(),
-  "rootRating": zod.number().nullish(),
-  "stalkRating": zod.number().nullish(),
-  "staygreen": zod.number().nullish(),
-  "testWeight": zod.number().nullish(),
-  "droughtTolerance": zod.number().nullish(),
-  "drydown": zod.number().nullish(),
+  "emergence": zod.int().nullish(),
+  "earlyVigor": zod.int().nullish(),
+  "rootRating": zod.int().nullish(),
+  "stalkRating": zod.int().nullish(),
+  "staygreen": zod.int().nullish(),
+  "testWeight": zod.int().nullish(),
+  "droughtTolerance": zod.int().nullish(),
+  "drydown": zod.int().nullish(),
   "dualPurpose": zod.string().nullish(),
-  "greensnap": zod.number().nullish(),
-  "gossWilt": zod.number().nullish(),
-  "grayLeafSpot": zod.number().nullish(),
-  "anthracnose": zod.number().nullish(),
-  "nclb": zod.number().nullish(),
-  "southernRust": zod.number().nullish(),
-  "tarSpot": zod.number().nullish(),
+  "greensnap": zod.int().nullish(),
+  "gossWilt": zod.int().nullish(),
+  "grayLeafSpot": zod.int().nullish(),
+  "anthracnose": zod.int().nullish(),
+  "nclb": zod.int().nullish(),
+  "southernRust": zod.int().nullish(),
+  "tarSpot": zod.int().nullish(),
   "earlyHarvest": zod.string().nullish(),
   "lateHarvest": zod.string().nullish(),
   "highYieldEnv": zod.string().nullish(),
@@ -242,14 +247,16 @@ export const SyncCornEntriesBody = zod.object({
   "longitude": zod.number().optional(),
   "city": zod.string().optional(),
   "state": zod.string().optional(),
-  "soilTexture": zod.string().optional()
+  "soilTexture": zod.string().optional(),
+  "expectedUpdatedAt": zod.string().nullish()
 }))
 })
 
 export const SyncCornEntriesResponse = zod.object({
   "synced": zod.number(),
   "errors": zod.number(),
-  "ids": zod.array(zod.number()).optional()
+  "ids": zod.array(zod.number()).optional(),
+  "revisions": zod.record(zod.string(), zod.string()).optional()
 })
 
 
@@ -269,22 +276,22 @@ export const ExportCornEntriesResponse = zod.object({
   "plantHeight": zod.string().nullish(),
   "earHeight": zod.string().nullish(),
   "earFlex": zod.string().nullish(),
-  "emergence": zod.number().nullish(),
-  "earlyVigor": zod.number().nullish(),
-  "rootRating": zod.number().nullish(),
-  "stalkRating": zod.number().nullish(),
-  "staygreen": zod.number().nullish(),
-  "testWeight": zod.number().nullish(),
-  "droughtTolerance": zod.number().nullish(),
-  "drydown": zod.number().nullish(),
+  "emergence": zod.int().nullish(),
+  "earlyVigor": zod.int().nullish(),
+  "rootRating": zod.int().nullish(),
+  "stalkRating": zod.int().nullish(),
+  "staygreen": zod.int().nullish(),
+  "testWeight": zod.int().nullish(),
+  "droughtTolerance": zod.int().nullish(),
+  "drydown": zod.int().nullish(),
   "dualPurpose": zod.string().nullish(),
-  "greensnap": zod.number().nullish(),
-  "gossWilt": zod.number().nullish(),
-  "grayLeafSpot": zod.number().nullish(),
-  "anthracnose": zod.number().nullish(),
-  "nclb": zod.number().nullish(),
-  "southernRust": zod.number().nullish(),
-  "tarSpot": zod.number().nullish(),
+  "greensnap": zod.int().nullish(),
+  "gossWilt": zod.int().nullish(),
+  "grayLeafSpot": zod.int().nullish(),
+  "anthracnose": zod.int().nullish(),
+  "nclb": zod.int().nullish(),
+  "southernRust": zod.int().nullish(),
+  "tarSpot": zod.int().nullish(),
   "earlyHarvest": zod.string().nullish(),
   "lateHarvest": zod.string().nullish(),
   "highYieldEnv": zod.string().nullish(),
@@ -351,7 +358,8 @@ export const ImportCornEntriesBody = zod.object({
   "longitude": zod.number().optional(),
   "city": zod.string().optional(),
   "state": zod.string().optional(),
-  "soilTexture": zod.string().optional()
+  "soilTexture": zod.string().optional(),
+  "expectedUpdatedAt": zod.string().nullish()
 })),
   "clearExisting": zod.boolean().optional()
 })
@@ -380,22 +388,22 @@ export const GetCornEntryResponse = zod.object({
   "plantHeight": zod.string().nullish(),
   "earHeight": zod.string().nullish(),
   "earFlex": zod.string().nullish(),
-  "emergence": zod.number().nullish(),
-  "earlyVigor": zod.number().nullish(),
-  "rootRating": zod.number().nullish(),
-  "stalkRating": zod.number().nullish(),
-  "staygreen": zod.number().nullish(),
-  "testWeight": zod.number().nullish(),
-  "droughtTolerance": zod.number().nullish(),
-  "drydown": zod.number().nullish(),
+  "emergence": zod.int().nullish(),
+  "earlyVigor": zod.int().nullish(),
+  "rootRating": zod.int().nullish(),
+  "stalkRating": zod.int().nullish(),
+  "staygreen": zod.int().nullish(),
+  "testWeight": zod.int().nullish(),
+  "droughtTolerance": zod.int().nullish(),
+  "drydown": zod.int().nullish(),
   "dualPurpose": zod.string().nullish(),
-  "greensnap": zod.number().nullish(),
-  "gossWilt": zod.number().nullish(),
-  "grayLeafSpot": zod.number().nullish(),
-  "anthracnose": zod.number().nullish(),
-  "nclb": zod.number().nullish(),
-  "southernRust": zod.number().nullish(),
-  "tarSpot": zod.number().nullish(),
+  "greensnap": zod.int().nullish(),
+  "gossWilt": zod.int().nullish(),
+  "grayLeafSpot": zod.int().nullish(),
+  "anthracnose": zod.int().nullish(),
+  "nclb": zod.int().nullish(),
+  "southernRust": zod.int().nullish(),
+  "tarSpot": zod.int().nullish(),
   "earlyHarvest": zod.string().nullish(),
   "lateHarvest": zod.string().nullish(),
   "highYieldEnv": zod.string().nullish(),
@@ -477,22 +485,22 @@ export const UpdateCornEntryResponse = zod.object({
   "plantHeight": zod.string().nullish(),
   "earHeight": zod.string().nullish(),
   "earFlex": zod.string().nullish(),
-  "emergence": zod.number().nullish(),
-  "earlyVigor": zod.number().nullish(),
-  "rootRating": zod.number().nullish(),
-  "stalkRating": zod.number().nullish(),
-  "staygreen": zod.number().nullish(),
-  "testWeight": zod.number().nullish(),
-  "droughtTolerance": zod.number().nullish(),
-  "drydown": zod.number().nullish(),
+  "emergence": zod.int().nullish(),
+  "earlyVigor": zod.int().nullish(),
+  "rootRating": zod.int().nullish(),
+  "stalkRating": zod.int().nullish(),
+  "staygreen": zod.int().nullish(),
+  "testWeight": zod.int().nullish(),
+  "droughtTolerance": zod.int().nullish(),
+  "drydown": zod.int().nullish(),
   "dualPurpose": zod.string().nullish(),
-  "greensnap": zod.number().nullish(),
-  "gossWilt": zod.number().nullish(),
-  "grayLeafSpot": zod.number().nullish(),
-  "anthracnose": zod.number().nullish(),
-  "nclb": zod.number().nullish(),
-  "southernRust": zod.number().nullish(),
-  "tarSpot": zod.number().nullish(),
+  "greensnap": zod.int().nullish(),
+  "gossWilt": zod.int().nullish(),
+  "grayLeafSpot": zod.int().nullish(),
+  "anthracnose": zod.int().nullish(),
+  "nclb": zod.int().nullish(),
+  "southernRust": zod.int().nullish(),
+  "tarSpot": zod.int().nullish(),
   "earlyHarvest": zod.string().nullish(),
   "lateHarvest": zod.string().nullish(),
   "highYieldEnv": zod.string().nullish(),
@@ -541,21 +549,21 @@ export const ListSoybeanEntriesResponseItem = zod.object({
   "traits": zod.string().nullish(),
   "plantHeight": zod.string().nullish(),
   "plantType": zod.string().nullish(),
-  "standability": zod.number().nullish(),
-  "stressTolerance": zod.number().nullish(),
+  "standability": zod.int().nullish(),
+  "stressTolerance": zod.int().nullish(),
   "scnSource": zod.string().nullish(),
   "prrGene": zod.string().nullish(),
-  "prrFieldTolerance": zod.number().nullish(),
-  "emergence": zod.number().nullish(),
+  "prrFieldTolerance": zod.int().nullish(),
+  "emergence": zod.int().nullish(),
   "lowYieldEnv": zod.string().nullish(),
   "highYieldEnv": zod.string().nullish(),
-  "ironDeficiencyChlorosis": zod.number().nullish(),
-  "brownStemRot": zod.number().nullish(),
-  "suddenDeathSyndrome": zod.number().nullish(),
-  "soybeanWhiteMold": zod.number().nullish(),
-  "frogeyeLeafSpot": zod.number().nullish(),
-  "southernStemCanker": zod.number().nullish(),
-  "rootKnotNematode": zod.number().nullish(),
+  "ironDeficiencyChlorosis": zod.int().nullish(),
+  "brownStemRot": zod.int().nullish(),
+  "suddenDeathSyndrome": zod.int().nullish(),
+  "soybeanWhiteMold": zod.int().nullish(),
+  "frogeyeLeafSpot": zod.int().nullish(),
+  "southernStemCanker": zod.int().nullish(),
+  "rootKnotNematode": zod.int().nullish(),
   "excluder": zod.string().nullish(),
   "growthHabit": zod.string().nullish(),
   "photoPath": zod.string().nullish(),
@@ -612,7 +620,8 @@ export const CreateSoybeanEntryBody = zod.object({
   "longitude": zod.number().optional(),
   "city": zod.string().optional(),
   "state": zod.string().optional(),
-  "soilTexture": zod.string().optional()
+  "soilTexture": zod.string().optional(),
+  "expectedUpdatedAt": zod.string().nullish()
 })
 
 export const CreateSoybeanEntryResponse = zod.object({
@@ -626,21 +635,21 @@ export const CreateSoybeanEntryResponse = zod.object({
   "traits": zod.string().nullish(),
   "plantHeight": zod.string().nullish(),
   "plantType": zod.string().nullish(),
-  "standability": zod.number().nullish(),
-  "stressTolerance": zod.number().nullish(),
+  "standability": zod.int().nullish(),
+  "stressTolerance": zod.int().nullish(),
   "scnSource": zod.string().nullish(),
   "prrGene": zod.string().nullish(),
-  "prrFieldTolerance": zod.number().nullish(),
-  "emergence": zod.number().nullish(),
+  "prrFieldTolerance": zod.int().nullish(),
+  "emergence": zod.int().nullish(),
   "lowYieldEnv": zod.string().nullish(),
   "highYieldEnv": zod.string().nullish(),
-  "ironDeficiencyChlorosis": zod.number().nullish(),
-  "brownStemRot": zod.number().nullish(),
-  "suddenDeathSyndrome": zod.number().nullish(),
-  "soybeanWhiteMold": zod.number().nullish(),
-  "frogeyeLeafSpot": zod.number().nullish(),
-  "southernStemCanker": zod.number().nullish(),
-  "rootKnotNematode": zod.number().nullish(),
+  "ironDeficiencyChlorosis": zod.int().nullish(),
+  "brownStemRot": zod.int().nullish(),
+  "suddenDeathSyndrome": zod.int().nullish(),
+  "soybeanWhiteMold": zod.int().nullish(),
+  "frogeyeLeafSpot": zod.int().nullish(),
+  "southernStemCanker": zod.int().nullish(),
+  "rootKnotNematode": zod.int().nullish(),
   "excluder": zod.string().nullish(),
   "growthHabit": zod.string().nullish(),
   "photoPath": zod.string().nullish(),
@@ -697,14 +706,16 @@ export const SyncSoybeanEntriesBody = zod.object({
   "longitude": zod.number().optional(),
   "city": zod.string().optional(),
   "state": zod.string().optional(),
-  "soilTexture": zod.string().optional()
+  "soilTexture": zod.string().optional(),
+  "expectedUpdatedAt": zod.string().nullish()
 }))
 })
 
 export const SyncSoybeanEntriesResponse = zod.object({
   "synced": zod.number(),
   "errors": zod.number(),
-  "ids": zod.array(zod.number()).optional()
+  "ids": zod.array(zod.number()).optional(),
+  "revisions": zod.record(zod.string(), zod.string()).optional()
 })
 
 
@@ -723,21 +734,21 @@ export const ExportSoybeanEntriesResponse = zod.object({
   "traits": zod.string().nullish(),
   "plantHeight": zod.string().nullish(),
   "plantType": zod.string().nullish(),
-  "standability": zod.number().nullish(),
-  "stressTolerance": zod.number().nullish(),
+  "standability": zod.int().nullish(),
+  "stressTolerance": zod.int().nullish(),
   "scnSource": zod.string().nullish(),
   "prrGene": zod.string().nullish(),
-  "prrFieldTolerance": zod.number().nullish(),
-  "emergence": zod.number().nullish(),
+  "prrFieldTolerance": zod.int().nullish(),
+  "emergence": zod.int().nullish(),
   "lowYieldEnv": zod.string().nullish(),
   "highYieldEnv": zod.string().nullish(),
-  "ironDeficiencyChlorosis": zod.number().nullish(),
-  "brownStemRot": zod.number().nullish(),
-  "suddenDeathSyndrome": zod.number().nullish(),
-  "soybeanWhiteMold": zod.number().nullish(),
-  "frogeyeLeafSpot": zod.number().nullish(),
-  "southernStemCanker": zod.number().nullish(),
-  "rootKnotNematode": zod.number().nullish(),
+  "ironDeficiencyChlorosis": zod.int().nullish(),
+  "brownStemRot": zod.int().nullish(),
+  "suddenDeathSyndrome": zod.int().nullish(),
+  "soybeanWhiteMold": zod.int().nullish(),
+  "frogeyeLeafSpot": zod.int().nullish(),
+  "southernStemCanker": zod.int().nullish(),
+  "rootKnotNematode": zod.int().nullish(),
   "excluder": zod.string().nullish(),
   "growthHabit": zod.string().nullish(),
   "photoPath": zod.string().nullish(),
@@ -796,7 +807,8 @@ export const ImportSoybeanEntriesBody = zod.object({
   "longitude": zod.number().optional(),
   "city": zod.string().optional(),
   "state": zod.string().optional(),
-  "soilTexture": zod.string().optional()
+  "soilTexture": zod.string().optional(),
+  "expectedUpdatedAt": zod.string().nullish()
 })),
   "clearExisting": zod.boolean().optional()
 })
@@ -824,21 +836,21 @@ export const GetSoybeanEntryResponse = zod.object({
   "traits": zod.string().nullish(),
   "plantHeight": zod.string().nullish(),
   "plantType": zod.string().nullish(),
-  "standability": zod.number().nullish(),
-  "stressTolerance": zod.number().nullish(),
+  "standability": zod.int().nullish(),
+  "stressTolerance": zod.int().nullish(),
   "scnSource": zod.string().nullish(),
   "prrGene": zod.string().nullish(),
-  "prrFieldTolerance": zod.number().nullish(),
-  "emergence": zod.number().nullish(),
+  "prrFieldTolerance": zod.int().nullish(),
+  "emergence": zod.int().nullish(),
   "lowYieldEnv": zod.string().nullish(),
   "highYieldEnv": zod.string().nullish(),
-  "ironDeficiencyChlorosis": zod.number().nullish(),
-  "brownStemRot": zod.number().nullish(),
-  "suddenDeathSyndrome": zod.number().nullish(),
-  "soybeanWhiteMold": zod.number().nullish(),
-  "frogeyeLeafSpot": zod.number().nullish(),
-  "southernStemCanker": zod.number().nullish(),
-  "rootKnotNematode": zod.number().nullish(),
+  "ironDeficiencyChlorosis": zod.int().nullish(),
+  "brownStemRot": zod.int().nullish(),
+  "suddenDeathSyndrome": zod.int().nullish(),
+  "soybeanWhiteMold": zod.int().nullish(),
+  "frogeyeLeafSpot": zod.int().nullish(),
+  "southernStemCanker": zod.int().nullish(),
+  "rootKnotNematode": zod.int().nullish(),
   "excluder": zod.string().nullish(),
   "growthHabit": zod.string().nullish(),
   "photoPath": zod.string().nullish(),
@@ -911,21 +923,21 @@ export const UpdateSoybeanEntryResponse = zod.object({
   "traits": zod.string().nullish(),
   "plantHeight": zod.string().nullish(),
   "plantType": zod.string().nullish(),
-  "standability": zod.number().nullish(),
-  "stressTolerance": zod.number().nullish(),
+  "standability": zod.int().nullish(),
+  "stressTolerance": zod.int().nullish(),
   "scnSource": zod.string().nullish(),
   "prrGene": zod.string().nullish(),
-  "prrFieldTolerance": zod.number().nullish(),
-  "emergence": zod.number().nullish(),
+  "prrFieldTolerance": zod.int().nullish(),
+  "emergence": zod.int().nullish(),
   "lowYieldEnv": zod.string().nullish(),
   "highYieldEnv": zod.string().nullish(),
-  "ironDeficiencyChlorosis": zod.number().nullish(),
-  "brownStemRot": zod.number().nullish(),
-  "suddenDeathSyndrome": zod.number().nullish(),
-  "soybeanWhiteMold": zod.number().nullish(),
-  "frogeyeLeafSpot": zod.number().nullish(),
-  "southernStemCanker": zod.number().nullish(),
-  "rootKnotNematode": zod.number().nullish(),
+  "ironDeficiencyChlorosis": zod.int().nullish(),
+  "brownStemRot": zod.int().nullish(),
+  "suddenDeathSyndrome": zod.int().nullish(),
+  "soybeanWhiteMold": zod.int().nullish(),
+  "frogeyeLeafSpot": zod.int().nullish(),
+  "southernStemCanker": zod.int().nullish(),
+  "rootKnotNematode": zod.int().nullish(),
   "excluder": zod.string().nullish(),
   "growthHabit": zod.string().nullish(),
   "photoPath": zod.string().nullish(),
@@ -970,13 +982,13 @@ export const ListCottonEntriesResponseItem = zod.object({
   "herbicidePkg": zod.string().nullish(),
   "btTraits": zod.string().nullish(),
   "maturity": zod.string().nullish(),
-  "earlySeasonVigor": zod.number().nullish(),
+  "earlySeasonVigor": zod.int().nullish(),
   "plantHeight": zod.string().nullish(),
-  "plantGrowthHabit": zod.number().nullish(),
+  "plantGrowthHabit": zod.int().nullish(),
   "determinacy": zod.string().nullish(),
-  "firstFruitingBranch": zod.number().nullish(),
+  "firstFruitingBranch": zod.int().nullish(),
   "bollSize": zod.string().nullish(),
-  "stormResistance": zod.number().nullish(),
+  "stormResistance": zod.int().nullish(),
   "pgrSensitivity": zod.string().nullish(),
   "ginTurnout": zod.number().nullish(),
   "stapleLengthIn": zod.number().nullish(),
@@ -988,7 +1000,7 @@ export const ListCottonEntriesResponseItem = zod.object({
   "bacterialBlightResistance": zod.string().nullish(),
   "fusariumWiltTolerance": zod.string().nullish(),
   "fusariumWiltRace4Response": zod.string().nullish(),
-  "verticilliumWiltTolerance": zod.number().nullish(),
+  "verticilliumWiltTolerance": zod.int().nullish(),
   "targetSpotTolerance": zod.string().nullish(),
   "areolateMildewTolerance": zod.string().nullish(),
   "rootKnotNematode": zod.string().nullish(),
@@ -1052,7 +1064,8 @@ export const CreateCottonEntryBody = zod.object({
   "longitude": zod.number().optional(),
   "city": zod.string().optional(),
   "state": zod.string().optional(),
-  "soilTexture": zod.string().optional()
+  "soilTexture": zod.string().optional(),
+  "expectedUpdatedAt": zod.string().nullish()
 })
 
 export const CreateCottonEntryResponse = zod.object({
@@ -1065,13 +1078,13 @@ export const CreateCottonEntryResponse = zod.object({
   "herbicidePkg": zod.string().nullish(),
   "btTraits": zod.string().nullish(),
   "maturity": zod.string().nullish(),
-  "earlySeasonVigor": zod.number().nullish(),
+  "earlySeasonVigor": zod.int().nullish(),
   "plantHeight": zod.string().nullish(),
-  "plantGrowthHabit": zod.number().nullish(),
+  "plantGrowthHabit": zod.int().nullish(),
   "determinacy": zod.string().nullish(),
-  "firstFruitingBranch": zod.number().nullish(),
+  "firstFruitingBranch": zod.int().nullish(),
   "bollSize": zod.string().nullish(),
-  "stormResistance": zod.number().nullish(),
+  "stormResistance": zod.int().nullish(),
   "pgrSensitivity": zod.string().nullish(),
   "ginTurnout": zod.number().nullish(),
   "stapleLengthIn": zod.number().nullish(),
@@ -1083,7 +1096,7 @@ export const CreateCottonEntryResponse = zod.object({
   "bacterialBlightResistance": zod.string().nullish(),
   "fusariumWiltTolerance": zod.string().nullish(),
   "fusariumWiltRace4Response": zod.string().nullish(),
-  "verticilliumWiltTolerance": zod.number().nullish(),
+  "verticilliumWiltTolerance": zod.int().nullish(),
   "targetSpotTolerance": zod.string().nullish(),
   "areolateMildewTolerance": zod.string().nullish(),
   "rootKnotNematode": zod.string().nullish(),
@@ -1147,14 +1160,16 @@ export const SyncCottonEntriesBody = zod.object({
   "longitude": zod.number().optional(),
   "city": zod.string().optional(),
   "state": zod.string().optional(),
-  "soilTexture": zod.string().optional()
+  "soilTexture": zod.string().optional(),
+  "expectedUpdatedAt": zod.string().nullish()
 }))
 })
 
 export const SyncCottonEntriesResponse = zod.object({
   "synced": zod.number(),
   "errors": zod.number(),
-  "ids": zod.array(zod.number()).optional()
+  "ids": zod.array(zod.number()).optional(),
+  "revisions": zod.record(zod.string(), zod.string()).optional()
 })
 
 
@@ -1172,13 +1187,13 @@ export const ExportCottonEntriesResponse = zod.object({
   "herbicidePkg": zod.string().nullish(),
   "btTraits": zod.string().nullish(),
   "maturity": zod.string().nullish(),
-  "earlySeasonVigor": zod.number().nullish(),
+  "earlySeasonVigor": zod.int().nullish(),
   "plantHeight": zod.string().nullish(),
-  "plantGrowthHabit": zod.number().nullish(),
+  "plantGrowthHabit": zod.int().nullish(),
   "determinacy": zod.string().nullish(),
-  "firstFruitingBranch": zod.number().nullish(),
+  "firstFruitingBranch": zod.int().nullish(),
   "bollSize": zod.string().nullish(),
-  "stormResistance": zod.number().nullish(),
+  "stormResistance": zod.int().nullish(),
   "pgrSensitivity": zod.string().nullish(),
   "ginTurnout": zod.number().nullish(),
   "stapleLengthIn": zod.number().nullish(),
@@ -1190,7 +1205,7 @@ export const ExportCottonEntriesResponse = zod.object({
   "bacterialBlightResistance": zod.string().nullish(),
   "fusariumWiltTolerance": zod.string().nullish(),
   "fusariumWiltRace4Response": zod.string().nullish(),
-  "verticilliumWiltTolerance": zod.number().nullish(),
+  "verticilliumWiltTolerance": zod.int().nullish(),
   "targetSpotTolerance": zod.string().nullish(),
   "areolateMildewTolerance": zod.string().nullish(),
   "rootKnotNematode": zod.string().nullish(),
@@ -1256,7 +1271,8 @@ export const ImportCottonEntriesBody = zod.object({
   "longitude": zod.number().optional(),
   "city": zod.string().optional(),
   "state": zod.string().optional(),
-  "soilTexture": zod.string().optional()
+  "soilTexture": zod.string().optional(),
+  "expectedUpdatedAt": zod.string().nullish()
 })),
   "clearExisting": zod.boolean().optional()
 })
@@ -1283,13 +1299,13 @@ export const GetCottonEntryResponse = zod.object({
   "herbicidePkg": zod.string().nullish(),
   "btTraits": zod.string().nullish(),
   "maturity": zod.string().nullish(),
-  "earlySeasonVigor": zod.number().nullish(),
+  "earlySeasonVigor": zod.int().nullish(),
   "plantHeight": zod.string().nullish(),
-  "plantGrowthHabit": zod.number().nullish(),
+  "plantGrowthHabit": zod.int().nullish(),
   "determinacy": zod.string().nullish(),
-  "firstFruitingBranch": zod.number().nullish(),
+  "firstFruitingBranch": zod.int().nullish(),
   "bollSize": zod.string().nullish(),
-  "stormResistance": zod.number().nullish(),
+  "stormResistance": zod.int().nullish(),
   "pgrSensitivity": zod.string().nullish(),
   "ginTurnout": zod.number().nullish(),
   "stapleLengthIn": zod.number().nullish(),
@@ -1301,7 +1317,7 @@ export const GetCottonEntryResponse = zod.object({
   "bacterialBlightResistance": zod.string().nullish(),
   "fusariumWiltTolerance": zod.string().nullish(),
   "fusariumWiltRace4Response": zod.string().nullish(),
-  "verticilliumWiltTolerance": zod.number().nullish(),
+  "verticilliumWiltTolerance": zod.int().nullish(),
   "targetSpotTolerance": zod.string().nullish(),
   "areolateMildewTolerance": zod.string().nullish(),
   "rootKnotNematode": zod.string().nullish(),
@@ -1380,13 +1396,13 @@ export const UpdateCottonEntryResponse = zod.object({
   "herbicidePkg": zod.string().nullish(),
   "btTraits": zod.string().nullish(),
   "maturity": zod.string().nullish(),
-  "earlySeasonVigor": zod.number().nullish(),
+  "earlySeasonVigor": zod.int().nullish(),
   "plantHeight": zod.string().nullish(),
-  "plantGrowthHabit": zod.number().nullish(),
+  "plantGrowthHabit": zod.int().nullish(),
   "determinacy": zod.string().nullish(),
-  "firstFruitingBranch": zod.number().nullish(),
+  "firstFruitingBranch": zod.int().nullish(),
   "bollSize": zod.string().nullish(),
-  "stormResistance": zod.number().nullish(),
+  "stormResistance": zod.int().nullish(),
   "pgrSensitivity": zod.string().nullish(),
   "ginTurnout": zod.number().nullish(),
   "stapleLengthIn": zod.number().nullish(),
@@ -1398,7 +1414,7 @@ export const UpdateCottonEntryResponse = zod.object({
   "bacterialBlightResistance": zod.string().nullish(),
   "fusariumWiltTolerance": zod.string().nullish(),
   "fusariumWiltRace4Response": zod.string().nullish(),
-  "verticilliumWiltTolerance": zod.number().nullish(),
+  "verticilliumWiltTolerance": zod.int().nullish(),
   "targetSpotTolerance": zod.string().nullish(),
   "areolateMildewTolerance": zod.string().nullish(),
   "rootKnotNematode": zod.string().nullish(),
@@ -1460,7 +1476,8 @@ export const CreateLocationBody = zod.object({
   "observer": zod.string().nullish(),
   "county": zod.string().nullish(),
   "state": zod.string().nullish(),
-  "locationNotes": zod.string().nullish()
+  "locationNotes": zod.string().nullish(),
+  "expectedUpdatedAt": zod.string().nullish()
 })
 
 export const CreateLocationResponse = zod.object({
@@ -1495,14 +1512,16 @@ export const SyncLocationsBody = zod.object({
   "observer": zod.string().nullish(),
   "county": zod.string().nullish(),
   "state": zod.string().nullish(),
-  "locationNotes": zod.string().nullish()
+  "locationNotes": zod.string().nullish(),
+  "expectedUpdatedAt": zod.string().nullish()
 }))
 })
 
 export const SyncLocationsResponse = zod.object({
   "synced": zod.number(),
   "errors": zod.number(),
-  "ids": zod.array(zod.number()).optional()
+  "ids": zod.array(zod.number()).optional(),
+  "revisions": zod.record(zod.string(), zod.string()).optional()
 })
 
 
@@ -1547,7 +1566,8 @@ export const CreateProductBody = zod.object({
   "crop": zod.string(),
   "name": zod.string(),
   "supplier": zod.string().optional(),
-  "locationLocalId": zod.string().optional()
+  "locationLocalId": zod.string().optional(),
+  "expectedUpdatedAt": zod.string().nullish()
 })
 
 export const CreateProductResponse = zod.object({
@@ -1568,14 +1588,16 @@ export const SyncProductsBody = zod.object({
   "crop": zod.string(),
   "name": zod.string(),
   "supplier": zod.string().optional(),
-  "locationLocalId": zod.string().optional()
+  "locationLocalId": zod.string().optional(),
+  "expectedUpdatedAt": zod.string().nullish()
 }))
 })
 
 export const SyncProductsResponse = zod.object({
   "synced": zod.number(),
   "errors": zod.number(),
-  "ids": zod.array(zod.number()).optional()
+  "ids": zod.array(zod.number()).optional(),
+  "revisions": zod.record(zod.string(), zod.string()).optional()
 })
 
 
@@ -1633,7 +1655,8 @@ export const SyncSourceImportsBody = zod.object({
 export const SyncSourceImportsResponse = zod.object({
   "synced": zod.number(),
   "errors": zod.number(),
-  "ids": zod.array(zod.number()).optional()
+  "ids": zod.array(zod.number()).optional(),
+  "revisions": zod.record(zod.string(), zod.string()).optional()
 })
 
 
@@ -1683,7 +1706,8 @@ export const SyncSourceRowsBody = zod.object({
 export const SyncSourceRowsResponse = zod.object({
   "synced": zod.number(),
   "errors": zod.number(),
-  "ids": zod.array(zod.number()).optional()
+  "ids": zod.array(zod.number()).optional(),
+  "revisions": zod.record(zod.string(), zod.string()).optional()
 })
 
 
@@ -1707,7 +1731,8 @@ export const CreateRatingBody = zod.object({
   "locationLocalId": zod.string().optional(),
   "metric": zod.string(),
   "value": zod.number().optional(),
-  "notes": zod.string().optional()
+  "notes": zod.string().optional(),
+  "expectedUpdatedAt": zod.string().nullish()
 })
 
 export const CreateRatingResponse = zod.object({
@@ -1730,14 +1755,16 @@ export const SyncRatingsBody = zod.object({
   "locationLocalId": zod.string().optional(),
   "metric": zod.string(),
   "value": zod.number().optional(),
-  "notes": zod.string().optional()
+  "notes": zod.string().optional(),
+  "expectedUpdatedAt": zod.string().nullish()
 }))
 })
 
 export const SyncRatingsResponse = zod.object({
   "synced": zod.number(),
   "errors": zod.number(),
-  "ids": zod.array(zod.number()).optional()
+  "ids": zod.array(zod.number()).optional(),
+  "revisions": zod.record(zod.string(), zod.string()).optional()
 })
 
 
@@ -1787,7 +1814,8 @@ export const SyncPhotosBody = zod.object({
 export const SyncPhotosResponse = zod.object({
   "synced": zod.number(),
   "errors": zod.number(),
-  "ids": zod.array(zod.number()).optional()
+  "ids": zod.array(zod.number()).optional(),
+  "revisions": zod.record(zod.string(), zod.string()).optional()
 })
 
 

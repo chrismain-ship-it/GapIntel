@@ -916,6 +916,8 @@ components:
           type: string
         soilTexture:
           type: string
+        expectedUpdatedAt:
+          type: [string, "null"]
 
     CornEntryUpdate:
       type: object
@@ -1022,6 +1024,10 @@ components:
           type: array
           items:
             type: number
+        revisions:
+          type: object
+          additionalProperties:
+            type: string
 
     ExportData:
       type: object
@@ -1213,6 +1219,8 @@ components:
           type: string
         soilTexture:
           type: string
+        expectedUpdatedAt:
+          type: [string, "null"]
 
     SoybeanEntryUpdate:
       type: object
@@ -1500,6 +1508,8 @@ components:
           type: string
         soilTexture:
           type: string
+        expectedUpdatedAt:
+          type: [string, "null"]
 
     CottonEntryUpdate:
       type: object
@@ -1643,7 +1653,7 @@ components:
     LocationInput:
       type: object
       required: [localId, crop, brandSupplierName, locationName, latitude, longitude]
-      properties: { localId: { type: string }, crop: { type: string, enum: [corn, soybean] }, brandSupplierName: { type: string }, locationName: { type: string }, latitude: { type: [number, "null"] }, longitude: { type: [number, "null"] }, gpsAccuracyM: { type: [number, "null"] }, observationDate: { type: [string, "null"] }, observer: { type: [string, "null"] }, county: { type: [string, "null"] }, state: { type: [string, "null"] }, locationNotes: { type: [string, "null"] } }
+      properties: { localId: { type: string }, crop: { type: string, enum: [corn, soybean] }, brandSupplierName: { type: string }, locationName: { type: string }, latitude: { type: [number, "null"] }, longitude: { type: [number, "null"] }, gpsAccuracyM: { type: [number, "null"] }, observationDate: { type: [string, "null"] }, observer: { type: [string, "null"] }, county: { type: [string, "null"] }, state: { type: [string, "null"] }, locationNotes: { type: [string, "null"] }, expectedUpdatedAt: { type: [string, "null"] } }
     LocationSyncInput:
       type: object
       required: [entries]
@@ -1656,7 +1666,7 @@ components:
     ProductInput:
       type: object
       required: [localId, crop, name]
-      properties: { localId: { type: string }, crop: { type: string }, name: { type: string }, supplier: { type: string }, locationLocalId: { type: string } }
+      properties: { localId: { type: string }, crop: { type: string }, name: { type: string }, supplier: { type: string }, locationLocalId: { type: string }, expectedUpdatedAt: { type: [string, "null"] } }
     ProductSyncInput:
       type: object
       required: [entries]
@@ -1695,7 +1705,7 @@ components:
     RatingInput:
       type: object
       required: [localId, productLocalId, metric]
-      properties: { localId: { type: string }, productLocalId: { type: string }, locationLocalId: { type: string }, metric: { type: string }, value: { type: number }, notes: { type: string } }
+      properties: { localId: { type: string }, productLocalId: { type: string }, locationLocalId: { type: string }, metric: { type: string }, value: { type: number }, notes: { type: string }, expectedUpdatedAt: { type: [string, "null"] } }
     RatingSyncInput:
       type: object
       required: [entries]

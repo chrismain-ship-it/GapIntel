@@ -11,6 +11,7 @@ import {
   ListSoybeanEntriesQueryParams,
   ImportSoybeanEntriesBody,
 } from "@workspace/api-zod";
+import { nextRevision, revisionPrecondition, sendSyncConflict } from "../lib/syncConflict";
 
 const router: IRouter = Router();
 
@@ -76,11 +77,13 @@ router.post("/soybean-entries/sync", async (req, res): Promise<void> => {
   }
 
   const ids: number[] = [];
+  const revisions: Record<string, string> = {};
   let errors = 0;
 
   for (const entry of parsed.data.entries) {
     try {
-      const values = { ...ser(entry), syncStatus: "synced" };
+      const { expectedUpdatedAt, ...input } = entry;
+      const values = { ...ser(input), syncStatus: "synced" };
       const query = db
         .insert(soybeanEntriesTable)
         .values(values);
@@ -88,17 +91,35 @@ router.post("/soybean-entries/sync", async (req, res): Promise<void> => {
         ? await query
             .onConflictDoUpdate({
               target: soybeanEntriesTable.localId,
-              set: { ...values, updatedAt: new Date() },
+              set: { ...values, updatedAt: nextRevision(soybeanEntriesTable.updatedAt) },
+              setWhere: revisionPrecondition(
+                soybeanEntriesTable.updatedAt,
+                expectedUpdatedAt,
+              ),
             })
             .returning()
         : await query.returning();
+      if (!upserted && entry.localId) {
+        const [current] = await db
+          .select()
+          .from(soybeanEntriesTable)
+          .where(eq(soybeanEntriesTable.localId, entry.localId));
+        sendSyncConflict(res, {
+          entityType: "soybean",
+          localId: entry.localId,
+          expectedUpdatedAt: expectedUpdatedAt ?? undefined,
+          currentRecord: current ? des(current) : null,
+        });
+        return;
+      }
       ids.push(upserted.id);
+      if (entry.localId) revisions[entry.localId] = upserted.updatedAt.toISOString();
     } catch {
       errors++;
     }
   }
 
-  res.json({ synced: ids.length, errors, ids });
+  res.json({ synced: ids.length, errors, ids, revisions });
 });
 
 // Export all entries

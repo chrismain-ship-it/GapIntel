@@ -42,4 +42,6 @@ export interface SoybeanEntryInput {
   city?: string;
   state?: string;
   soilTexture?: string;
+  /** @nullable */
+  expectedUpdatedAt?: string | null;
 }

@@ -2,3 +2,4 @@
 - [Multi-photo implementation](multi-photo-implementation.md) — photoPaths column is JSON-encoded text in DB; ser/des helpers in each route file handle the round-trip.
 - [Offline local mutations](offline-local-mutations.md) — TanStack mutations that only write IndexedDB must use networkMode "always" or they pause indefinitely while offline.
 - [Binary parser isolation](binary-parser-isolation.md) — Run PDF, OCR, and spreadsheet parsers out of process; bundling or same-process workers can break runtimes or threaten API availability.
+- [Sync conflict autosave races](sync-conflict-autosave-races.md) — Preserve revision metadata and conflict state when autosave overlaps an explicit save.
