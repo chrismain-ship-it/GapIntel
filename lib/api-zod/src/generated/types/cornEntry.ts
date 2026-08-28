@@ -19,7 +19,7 @@ export interface CornEntry {
   /** @nullable */
   traits?: string | null;
   /** @nullable */
-  rm?: number | null;
+  rm?: string | null;
   /** @nullable */
   plantHeight?: string | null;
   /** @nullable */

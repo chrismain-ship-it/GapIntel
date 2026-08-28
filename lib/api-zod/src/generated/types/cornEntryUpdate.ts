@@ -11,7 +11,7 @@ export interface CornEntryUpdate {
   supplier?: string;
   hybridName?: string;
   traits?: string;
-  rm?: number;
+  rm?: string;
   plantHeight?: string;
   earHeight?: string;
   earFlex?: string;

@@ -9,6 +9,7 @@ import { useLocalSoybeanEntries } from "@/hooks/use-local-soybean-entries";
 import { usePendingSyncDeletions } from "@/hooks/use-sync-deletions";
 import cornIcon from "@assets/Corn_1787870391481.png";
 import soybeanIcon from "@assets/Soybean_1787870391484.png";
+import { compareProductOrder, getProductCompletion } from "@/lib/productCompletion";
 
 export function LocationDetail() {
   const params = useParams<{ crop: string; id: string }>();
@@ -41,7 +42,7 @@ export function LocationDetail() {
     ].filter((entry) => {
       if (entry.locationLocalId) return entry.locationLocalId === params.id;
       return String(entry.location || "").trim().toLowerCase() === locationName.trim().toLowerCase();
-    });
+    }).sort(compareProductOrder);
   }, [localEntries, locationName, params.id, serverEntries]);
 
   const newProductHref =
@@ -153,6 +154,13 @@ export function LocationDetail() {
               const name = crop === "corn" ? product.hybridName : product.varietyName;
               const rm = crop === "corn" ? product.rm : product.maturity;
               const detailHref = crop === "corn" ? `/corn/${product.localId}` : `/soybeans/${product.localId}`;
+              const completion = getProductCompletion(product, crop);
+              const completionLabel =
+                completion.status === "complete"
+                  ? "Complete"
+                  : completion.status === "in_progress"
+                    ? `${completion.completed}/${completion.total} rated`
+                    : "Not started";
               return (
                 <Link key={product.localId} href={detailHref}>
                   <article className="group flex items-center justify-between gap-4 rounded-2xl border bg-card p-4 shadow-sm transition-all hover:border-primary/50 hover:shadow-md">
@@ -167,6 +175,9 @@ export function LocationDetail() {
                         {product.importConfidence != null && product.importConfidence < 0.8 && (
                           <span className="font-semibold text-amber-700">Review suggested</span>
                         )}
+                        <span className={completion.status === "complete" ? "font-semibold text-emerald-700" : completion.status === "in_progress" ? "font-semibold text-primary" : ""}>
+                          {completionLabel}
+                        </span>
                         <span className={product.syncStatus === "pending" ? "text-amber-700" : "text-emerald-700"}>
                           {product.syncStatus === "pending" ? "Pending" : "Synced"}
                         </span>

@@ -17,7 +17,7 @@ export const cornEntriesTable = pgTable("corn_entries", {
   supplier: text("supplier"),
   hybridName: text("hybrid_name").notNull(),
   traits: text("traits"),
-  rm: integer("rm"),
+  rm: text("rm"),
   plantHeight: text("plant_height"),
   earHeight: text("ear_height"),
   earFlex: text("ear_flex"),

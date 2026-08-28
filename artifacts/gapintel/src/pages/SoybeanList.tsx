@@ -187,7 +187,7 @@ export function SoybeanList() {
                     </div>
                     <div className="flex items-center gap-3 text-sm text-muted-foreground mb-1">
                       {entry.maturity != null && (
-                        <span className="font-medium bg-muted px-2 py-0.5 rounded">MG {Number(entry.maturity).toFixed(1)}</span>
+                        <span className="font-medium bg-muted px-2 py-0.5 rounded">RM {entry.maturity}</span>
                       )}
                       {entry.supplier && <span className="font-medium">{entry.supplier}</span>}
                       {entry.location && <span className="truncate">{entry.location}</span>}
@@ -214,7 +214,7 @@ export function SoybeanList() {
       </div>
 
       <div className="fixed bottom-6 right-6 z-50">
-        <Link href="/soybeans/new">
+        <Link href="/locations/soybean/new">
           <Button size="icon" className="h-16 w-16 rounded-full shadow-xl shadow-primary/25 bg-primary hover:bg-primary/90 text-primary-foreground">
             <Plus size={28} />
           </Button>

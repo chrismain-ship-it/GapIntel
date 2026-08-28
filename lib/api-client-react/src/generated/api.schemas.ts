@@ -47,7 +47,7 @@ export interface CornEntry {
   /** @nullable */
   traits?: string | null;
   /** @nullable */
-  rm?: number | null;
+  rm?: string | null;
   /** @nullable */
   plantHeight?: string | null;
   /** @nullable */
@@ -126,7 +126,7 @@ export interface CornEntryInput {
   supplier?: string;
   hybridName: string;
   traits?: string;
-  rm?: number;
+  rm?: string;
   plantHeight?: string;
   earHeight?: string;
   earFlex?: string;
@@ -167,7 +167,7 @@ export interface CornEntryUpdate {
   supplier?: string;
   hybridName?: string;
   traits?: string;
-  rm?: number;
+  rm?: string;
   plantHeight?: string;
   earHeight?: string;
   earFlex?: string;
@@ -239,7 +239,7 @@ export interface SoybeanEntry {
   supplier?: string | null;
   varietyName: string;
   /** @nullable */
-  maturity?: number | null;
+  maturity?: string | null;
   /** @nullable */
   traits?: string | null;
   /** @nullable */
@@ -309,7 +309,7 @@ export interface SoybeanEntryInput {
   crop: string;
   supplier?: string;
   varietyName: string;
-  maturity?: number;
+  maturity?: string;
   traits?: string;
   plantHeight?: string;
   plantType?: string;
@@ -345,7 +345,7 @@ export interface SoybeanEntryUpdate {
   locationLocalId?: string;
   varietyName?: string;
   supplier?: string;
-  maturity?: number;
+  maturity?: string;
   traits?: string;
   plantHeight?: string;
   plantType?: string;

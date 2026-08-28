@@ -14,10 +14,8 @@ import {
 import { Layout } from '@/components/Layout';
 import { Dashboard } from '@/pages/Dashboard';
 import { CornForm } from '@/pages/CornForm';
-import { EntryDetail } from '@/pages/EntryDetail';
 import { SoybeanList } from '@/pages/SoybeanList';
 import { SoybeanForm } from '@/pages/SoybeanForm';
-import { SoybeanDetail } from '@/pages/SoybeanDetail';
 import { Admin } from '@/pages/Admin';
 import { LocationList } from '@/pages/LocationList';
 import { NewLocation } from '@/pages/NewLocation';
@@ -39,10 +37,10 @@ function Router() {
           <Route path="/locations/:crop/:id/import" component={PlotImportReview} />
           <Route path="/locations/:crop/:id" component={LocationDetail} />
           <Route path="/corn/new" component={CornForm} />
-          <Route path="/corn/:id" component={EntryDetail} />
+          <Route path="/corn/:id" component={CornForm} />
           <Route path="/soybeans" component={SoybeanList} />
           <Route path="/soybeans/new">{() => <SoybeanForm />}</Route>
-          <Route path="/soybeans/:id" component={SoybeanDetail} />
+          <Route path="/soybeans/:id" component={SoybeanForm} />
           <Route path="/admin" component={Admin} />
           <Route component={NotFound} />
         </Switch>

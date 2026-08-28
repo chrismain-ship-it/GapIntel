@@ -16,7 +16,7 @@ export const soybeanEntriesTable = pgTable("soybean_entries", {
   crop: text("crop").notNull().default("soybean"),
   supplier: text("supplier"),
   varietyName: text("variety_name").notNull(),
-  maturity: real("maturity"),
+  maturity: text("maturity"),
   traits: text("traits"),
   plantHeight: text("plant_height"),
   plantType: text("plant_type"),

@@ -10,7 +10,7 @@ export interface SoybeanEntryUpdate {
   locationLocalId?: string;
   varietyName?: string;
   supplier?: string;
-  maturity?: number;
+  maturity?: string;
   traits?: string;
   plantHeight?: string;
   plantType?: string;

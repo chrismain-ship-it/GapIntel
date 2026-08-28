@@ -754,7 +754,7 @@ components:
         traits:
           type: ["string", "null"]
         rm:
-          type: ["integer", "null"]
+          type: ["string", "null"]
         plantHeight:
           type: ["string", "null"]
         earHeight:
@@ -847,7 +847,7 @@ components:
         traits:
           type: string
         rm:
-          type: number
+          type: string
         plantHeight:
           type: string
         earHeight:
@@ -929,7 +929,7 @@ components:
         traits:
           type: string
         rm:
-          type: number
+          type: string
         plantHeight:
           type: string
         earHeight:
@@ -1069,7 +1069,7 @@ components:
         varietyName:
           type: string
         maturity:
-          type: ["number", "null"]
+          type: ["string", "null"]
         traits:
           type: ["string", "null"]
         plantHeight:
@@ -1152,7 +1152,7 @@ components:
         varietyName:
           type: string
         maturity:
-          type: number
+          type: string
         traits:
           type: string
         plantHeight:
@@ -1224,7 +1224,7 @@ components:
         supplier:
           type: string
         maturity:
-          type: number
+          type: string
         traits:
           type: string
         plantHeight:

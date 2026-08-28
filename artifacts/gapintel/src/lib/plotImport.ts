@@ -162,11 +162,6 @@ async function extractBinaryText(file: File, extension: string) {
   return result;
 }
 
-function rmNumber(value: string) {
-  const match = value.match(/\d+(?:\.\d+)?/);
-  return match ? Number(match[0]) : null;
-}
-
 function normalizePart(value: string | number | null | undefined) {
   return String(value ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "");
 }
@@ -246,5 +241,6 @@ export function confidenceLabel(value: number) {
 }
 
 export function parsedRm(value: string) {
-  return rmNumber(value);
+  const trimmed = value.trim();
+  return trimmed || null;
 }

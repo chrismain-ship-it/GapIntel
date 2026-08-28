@@ -1,19 +1,20 @@
-import { useState } from "react";
-import { Link } from "wouter";
-import { ChevronLeft, Save } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useLocation, useParams } from "wouter";
+import { CheckCircle2, ChevronLeft, ChevronRight, MapPin, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { useForm, Controller } from "react-hook-form";
-import { Rating, SegmentedControl, TraitsSelector, RMDial } from "@/components/FormControls";
+import { Rating, SegmentedControl, TraitsSelector } from "@/components/FormControls";
 import { MultiPhotoCapture } from "@/components/MultiPhotoCapture";
-import { LocationCapture } from "@/components/LocationCapture";
-import { useSaveLocalEntry } from "@/hooks/use-local-entries";
-import { useLocation } from "wouter";
+import { useLocalEntries, useLocalEntry, useSaveLocalEntry } from "@/hooks/use-local-entries";
+import { useLocalLocation } from "@/hooks/use-local-locations";
 import { useToast } from "@/hooks/use-toast";
 import type { CornEntryLocal } from "@/lib/db";
 import { useSyncStatus } from "@/providers/SyncProvider";
+import { useListCornEntries } from "@workspace/api-client-react";
+import { compareProductOrder, getProductCompletion } from "@/lib/productCompletion";
 
 const CORN_SUPPLIERS = [
   { label: "Corn States", value: "Corn States" },
@@ -48,70 +49,96 @@ const TOLERANCE = [
   { label: "Highly Recom", value: "HR" }
 ];
 
-export function CornForm({ existingEntry }: { existingEntry?: CornEntryLocal, params?: any }) {
+const emptyCornForm = {
+  supplier: "",
+  hybridName: "",
+  notes: "",
+  rm: "",
+  traits: [],
+  plantHeight: "",
+  earHeight: "",
+  earFlex: "",
+  emergence: 0,
+  earlyVigor: 0,
+  rootRating: 0,
+  stalkRating: 0,
+  staygreen: 0,
+  testWeight: 0,
+  droughtTolerance: 0,
+  drydown: 0,
+  dualPurpose: "",
+  greensnap: 0,
+  gossWilt: 0,
+  grayLeafSpot: 0,
+  anthracnose: 0,
+  nclb: 0,
+  southernRust: 0,
+  tarSpot: 0,
+  earlyHarvest: "",
+  lateHarvest: "",
+  highYieldEnv: "",
+  lowYieldEnv: "",
+  highPhTolerance: "",
+  photoPaths: [],
+};
+
+export function CornForm({ existingEntry: existingEntryProp }: { existingEntry?: CornEntryLocal, params?: any }) {
+  const { id } = useParams<{ id?: string }>();
   const [, setLocation] = useLocation();
+  const isNew = !id || id === "new";
+  const { data: localEntry, isLoading } = useLocalEntry(isNew ? undefined : id);
+  const { data: localEntries = [] } = useLocalEntries();
+  const { data: serverEntries = [] } = useListCornEntries();
+  const serverEntry = !isNew ? serverEntries.find((entry) => entry.localId === id) : undefined;
+  const existingEntry = existingEntryProp ?? localEntry ?? (serverEntry?.localId ? {
+    ...serverEntry,
+    localId: serverEntry.localId,
+    serverId: serverEntry.id,
+    syncStatus: "synced" as const,
+    photoPaths: serverEntry.photoPaths ?? [],
+  } as CornEntryLocal : undefined);
   const saveMutation = useSaveLocalEntry();
   const { syncNow } = useSyncStatus();
   const { toast } = useToast();
   const locationFromQuery = new URLSearchParams(window.location.search).get("location") || "";
   const locationLocalIdFromQuery = new URLSearchParams(window.location.search).get("locationLocalId");
+  const locationLocalId = existingEntry?.locationLocalId || locationLocalIdFromQuery || null;
+  const { data: selectedLocation } = useLocalLocation(locationLocalId || undefined);
+  const localIdRef = useRef(existingEntry?.localId || id || crypto.randomUUID());
+  const autosaveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const hydratedEntryRef = useRef<string | null>(null);
+  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
 
-  const { register, handleSubmit, control, watch, formState: { isSubmitting } } = useForm<any>({
-    defaultValues: existingEntry ? {
-      ...existingEntry,
-      traits: existingEntry.traits ? existingEntry.traits.split(',') : [],
-      locationData: {
-        location: existingEntry.location || '',
-        latitude: existingEntry.latitude ?? null,
-        longitude: existingEntry.longitude ?? null,
-        city: existingEntry.city || '',
-        state: existingEntry.state || '',
-        soilTexture: existingEntry.soilTexture || '',
-      }
-    } : {
-      supplier: "",
-      hybridName: "",
-      notes: "",
-      rm: 105,
-      traits: [],
-      plantHeight: "",
-      earHeight: "",
-      earFlex: "",
-      emergence: 0,
-      earlyVigor: 0,
-      rootRating: 0,
-      stalkRating: 0,
-      staygreen: 0,
-      testWeight: 0,
-      droughtTolerance: 0,
-      drydown: 0,
-      dualPurpose: "",
-      greensnap: 0,
-      gossWilt: 0,
-      grayLeafSpot: 0,
-      anthracnose: 0,
-      nclb: 0,
-      southernRust: 0,
-      tarSpot: 0,
-      earlyHarvest: "",
-      lateHarvest: "",
-      highYieldEnv: "",
-      lowYieldEnv: "",
-      highPhTolerance: "",
-      photoPaths: [],
-       locationData: { location: locationFromQuery, latitude: null, longitude: null, city: '', state: '', soilTexture: '' }
-    }
+  const { register, handleSubmit, control, watch, reset, formState: { isSubmitting } } = useForm<any>({
+    defaultValues: emptyCornForm,
   });
 
-  const onSubmit = async (data: any) => {
-    try {
-      const entry: CornEntryLocal = {
-        localId: existingEntry?.localId || crypto.randomUUID(),
+  useEffect(() => {
+    if (!existingEntry || hydratedEntryRef.current === existingEntry.localId) return;
+    localIdRef.current = existingEntry.localId;
+    hydratedEntryRef.current = existingEntry.localId;
+    reset({
+      ...emptyCornForm,
+      ...existingEntry,
+      rm: existingEntry.rm ?? "",
+      traits: existingEntry.traits ? existingEntry.traits.split(",") : [],
+      photoPaths: existingEntry.photoPaths?.length
+        ? existingEntry.photoPaths
+        : existingEntry.photoPath
+          ? [existingEntry.photoPath]
+          : [],
+    });
+  }, [existingEntry, reset]);
+
+  const buildEntry = (data: any): CornEntryLocal => {
+    const locationName = selectedLocation?.locationName || existingEntry?.location || locationFromQuery;
+    return {
+        localId: localIdRef.current,
         crop: "corn",
-        supplier: data.supplier || null,
-        hybridName: data.hybridName,
+        supplier: data.supplier || selectedLocation?.brandSupplierName || null,
+        hybridName: String(data.hybridName || "").trim(),
         traits: data.traits.length > 0 ? data.traits.join(',') : null,
-        rm: data.rm || null,
+        rm: String(data.rm || "").trim() || null,
         plantHeight: data.plantHeight || null,
         earHeight: data.earHeight || null,
         earFlex: data.earFlex || null,
@@ -136,44 +163,118 @@ export function CornForm({ existingEntry }: { existingEntry?: CornEntryLocal, pa
         highYieldEnv: data.highYieldEnv || null,
         lowYieldEnv: data.lowYieldEnv || null,
         highPhTolerance: data.highPhTolerance || null,
+        photoPath: Array.isArray(data.photoPaths)
+          ? data.photoPaths[0] ?? null
+          : existingEntry?.photoPath ?? null,
         photoPaths: data.photoPaths || [],
         notes: data.notes || null,
-        location: data.locationData?.location || null,
-        latitude: data.locationData?.latitude ?? null,
-        longitude: data.locationData?.longitude ?? null,
-        city: data.locationData?.city || null,
-        state: data.locationData?.state || null,
-        soilTexture: data.locationData?.soilTexture || null,
-        locationLocalId: existingEntry?.locationLocalId || locationLocalIdFromQuery || null,
+        location: locationName || null,
+        latitude: selectedLocation?.latitude ?? existingEntry?.latitude ?? null,
+        longitude: selectedLocation?.longitude ?? existingEntry?.longitude ?? null,
+        city: existingEntry?.city ?? null,
+        state: selectedLocation?.state ?? existingEntry?.state ?? null,
+        soilTexture: existingEntry?.soilTexture ?? null,
+        locationLocalId,
+        sourceImportLocalId: existingEntry?.sourceImportLocalId ?? null,
+        sourceFileName: existingEntry?.sourceFileName ?? null,
+        importConfidence: existingEntry?.importConfidence ?? null,
+        sourceRows: existingEntry?.sourceRows ?? [],
         
         syncStatus: "pending",
         serverId: existingEntry?.serverId || null,
         createdAt: existingEntry?.createdAt || new Date().toISOString(),
         updatedAt: new Date().toISOString(),
       };
-      
+  };
+
+  const saveLocal = async (data: any, announce = false) => {
+    if (!String(data.hybridName || "").trim()) {
+      if (announce) toast({ title: "Add a hybrid name", variant: "destructive" });
+      return null;
+    }
+    if (!locationLocalId || !selectedLocation || selectedLocation.crop !== "corn") {
+      if (announce) toast({ title: "Choose a location first", description: "Open a field location before adding products.", variant: "destructive" });
+      return null;
+    }
+    setSaveState("saving");
+    try {
+      const entry = buildEntry(data);
       await saveMutation.mutateAsync(entry);
-      void syncNow();
-      toast({ title: "Saved", description: "This product will sync automatically." });
-      setLocation("/");
-    } catch (err) {
-      toast({ title: "Error saving", variant: "destructive" });
+      setSaveState("saved");
+      if (announce) {
+        void syncNow();
+        toast({ title: "Saved on this device", description: "This product will sync automatically." });
+      }
+      return entry;
+    } catch {
+      setSaveState("error");
+      if (announce) toast({ title: "Error saving", variant: "destructive" });
+      return null;
     }
   };
+
+  useEffect(() => {
+    const subscription = watch((data, details) => {
+      if (!details.type || !String(data.hybridName || "").trim() || !locationLocalId || !selectedLocation || selectedLocation.crop !== "corn") return;
+      clearTimeout(autosaveTimer.current);
+      autosaveTimer.current = setTimeout(() => void saveLocal(data), 650);
+    });
+    return () => {
+      subscription.unsubscribe();
+      clearTimeout(autosaveTimer.current);
+    };
+  }, [existingEntry, locationLocalId, selectedLocation, watch]);
+
+  const products = useMemo(() => {
+    const localIds = new Set(localEntries.map((entry) => entry.localId));
+    return [...localEntries, ...serverEntries.filter((entry) => entry.localId && !localIds.has(entry.localId))]
+      .filter((entry) => entry.locationLocalId === locationLocalId)
+      .sort(compareProductOrder);
+  }, [localEntries, locationLocalId, serverEntries]);
+  const currentIndex = products.findIndex((entry) => entry.localId === localIdRef.current);
+  const previousProduct = currentIndex > 0 ? products[currentIndex - 1] : undefined;
+  const nextProduct = currentIndex >= 0 ? products[currentIndex + 1] : undefined;
+  const completion = getProductCompletion(watch(), "corn");
+  const locationHref = locationLocalId ? `/locations/corn/${locationLocalId}` : "/locations/corn";
+
+  const onSubmit = async (data: any) => {
+    const saved = await saveLocal(data, true);
+    if (saved && isNew) setLocation(`/corn/${saved.localId}`);
+  };
+
+  const saveAndGo = (targetId?: string) => handleSubmit(async (data) => {
+    const saved = await saveLocal(data, true);
+    if (saved) setLocation(targetId ? `/corn/${targetId}` : locationHref);
+  })();
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col min-h-[calc(100vh-56px)] bg-muted/30 pb-20">
       <div className="bg-card border-b p-4 sticky top-14 z-40 flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <Button type="button" variant="ghost" size="icon" onClick={() => window.history.back()}>
+          <Button type="button" variant="ghost" size="icon" onClick={() => setLocation(locationHref)}>
             <ChevronLeft size={20} />
           </Button>
-          <h1 className="text-xl font-bold">{existingEntry ? 'Edit Entry' : 'New Corn Entry'}</h1>
+          <div>
+            <h1 className="text-xl font-bold">{existingEntry ? existingEntry.hybridName : "New corn product"}</h1>
+            <p className="flex items-center gap-1 text-xs text-muted-foreground"><MapPin size={12} />{selectedLocation?.locationName || existingEntry?.location || locationFromQuery || "No location selected"}</p>
+          </div>
         </div>
-        <Button type="submit" disabled={saveMutation.isPending} className="gap-2">
+        <Button type="submit" disabled={saveMutation.isPending || isSubmitting} className="gap-2">
           <Save size={18} />
           Save
         </Button>
+      </div>
+
+      <div className="border-b bg-card px-4 py-3">
+        <div className="mx-auto flex max-w-2xl items-center justify-between gap-4">
+          <div className="flex items-center gap-2 text-sm font-semibold">
+            <CheckCircle2 size={17} className={completion.status === "complete" ? "text-emerald-600" : "text-primary"} />
+            {completion.status === "complete" ? "Complete" : `${completion.completed} of ${completion.total} ratings complete`}
+          </div>
+          <span className="text-xs text-muted-foreground">
+            {saveState === "saving" ? "Saving locally…" : saveState === "saved" ? "Saved locally" : saveState === "error" ? "Local save failed" : "Autosave on"}
+          </span>
+        </div>
       </div>
 
       <div className="p-4 space-y-8 max-w-2xl mx-auto w-full">
@@ -194,13 +295,8 @@ export function CornForm({ existingEntry }: { existingEntry?: CornEntryLocal, pa
             </div>
 
             <div className="space-y-2 pt-2">
-              <Controller
-                name="rm"
-                control={control}
-                render={({ field }) => (
-                  <RMDial value={field.value} onChange={field.onChange} />
-                )}
-              />
+              <Label htmlFor="rm" className="text-base">Relative Maturity (RM)</Label>
+              <Input id="rm" {...register("rm")} className="h-12 text-lg" placeholder="e.g. 105, 099, Early" />
             </div>
             
             <div className="space-y-2 pt-2">
@@ -214,15 +310,6 @@ export function CornForm({ existingEntry }: { existingEntry?: CornEntryLocal, pa
               />
             </div>
             
-            <div className="space-y-2 pt-2">
-              <Controller
-                name="locationData"
-                control={control}
-                render={({ field }) => (
-                  <LocationCapture value={field.value || {}} onChange={field.onChange} />
-                )}
-              />
-            </div>
           </div>
         </section>
 
@@ -372,6 +459,20 @@ export function CornForm({ existingEntry }: { existingEntry?: CornEntryLocal, pa
           </div>
         </section>
 
+      </div>
+      <div className="fixed inset-x-0 bottom-0 z-50 border-t bg-card/95 px-4 py-3 backdrop-blur">
+        <div className="mx-auto grid max-w-2xl grid-cols-4 gap-2">
+          <Button type="button" variant="outline" disabled={!previousProduct} onClick={() => saveAndGo(previousProduct?.localId ?? undefined)} aria-label="Previous product">
+            <ChevronLeft size={18} />
+          </Button>
+          <Button type="button" variant="outline" disabled={!nextProduct} onClick={() => saveAndGo(nextProduct?.localId ?? undefined)} aria-label="Next product">
+            <ChevronRight size={18} />
+          </Button>
+          <Button type="submit" variant="outline" disabled={saveMutation.isPending || isSubmitting}>Save</Button>
+          <Button type="button" disabled={saveMutation.isPending || isSubmitting} onClick={() => saveAndGo(nextProduct?.localId ?? undefined)} className="gap-1">
+            Save & Next <ChevronRight size={17} />
+          </Button>
+        </div>
       </div>
     </form>
   );

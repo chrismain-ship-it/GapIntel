@@ -17,7 +17,7 @@ export interface SoybeanEntry {
   supplier?: string | null;
   varietyName: string;
   /** @nullable */
-  maturity?: number | null;
+  maturity?: string | null;
   /** @nullable */
   traits?: string | null;
   /** @nullable */

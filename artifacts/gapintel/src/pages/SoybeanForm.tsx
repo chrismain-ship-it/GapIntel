@@ -1,17 +1,20 @@
-import { useLocation } from "wouter";
-import { ChevronLeft, Save } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useLocation, useParams } from "wouter";
+import { CheckCircle2, ChevronLeft, ChevronRight, MapPin, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { useForm, Controller } from "react-hook-form";
-import { Rating, SegmentedControl, TraitsSelector, MaturityDial } from "@/components/FormControls";
+import { Rating, SegmentedControl, TraitsSelector } from "@/components/FormControls";
 import { MultiPhotoCapture } from "@/components/MultiPhotoCapture";
-import { LocationCapture } from "@/components/LocationCapture";
-import { useSaveLocalSoybeanEntry } from "@/hooks/use-local-soybean-entries";
+import { useLocalSoybeanEntries, useLocalSoybeanEntry, useSaveLocalSoybeanEntry } from "@/hooks/use-local-soybean-entries";
+import { useLocalLocation } from "@/hooks/use-local-locations";
 import { useToast } from "@/hooks/use-toast";
 import type { SoybeanEntryLocal } from "@/lib/db";
 import { useSyncStatus } from "@/providers/SyncProvider";
+import { useListSoybeanEntries } from "@workspace/api-client-react";
+import { compareProductOrder, getProductCompletion } from "@/lib/productCompletion";
 
 const SB_TRAITS = ["XF", "XFS", "E", "ES", "RR", "LL", "VC"];
 const SUPPLIERS = [
@@ -47,66 +50,90 @@ const GROWTH_HABIT = [
   { label: "IND", value: "IND" },
 ];
 
-export function SoybeanForm({ existingEntry }: { existingEntry?: SoybeanEntryLocal }) {
+const emptySoybeanForm = {
+  supplier: "",
+  varietyName: "",
+  maturity: "",
+  traits: [],
+  plantHeight: "",
+  plantType: "",
+  standability: 0,
+  stressTolerance: 0,
+  scnSource: "",
+  prrGene: "",
+  prrFieldTolerance: 0,
+  emergence: 0,
+  lowYieldEnv: "",
+  highYieldEnv: "",
+  ironDeficiencyChlorosis: 0,
+  brownStemRot: 0,
+  suddenDeathSyndrome: 0,
+  soybeanWhiteMold: 0,
+  frogeyeLeafSpot: 0,
+  southernStemCanker: 0,
+  rootKnotNematode: 0,
+  excluder: "",
+  growthHabit: "",
+  photoPaths: [],
+  notes: "",
+};
+
+export function SoybeanForm({ existingEntry: existingEntryProp }: { existingEntry?: SoybeanEntryLocal; params?: any }) {
+  const { id } = useParams<{ id?: string }>();
   const [, setLocation] = useLocation();
+  const isNew = !id || id === "new";
+  const { data: localEntry } = useLocalSoybeanEntry(isNew ? undefined : id);
+  const { data: localEntries = [] } = useLocalSoybeanEntries();
+  const { data: serverEntries = [] } = useListSoybeanEntries();
+  const serverEntry = !isNew ? serverEntries.find((entry) => entry.localId === id) : undefined;
+  const existingEntry = existingEntryProp ?? localEntry ?? (serverEntry?.localId ? {
+    ...serverEntry,
+    localId: serverEntry.localId,
+    serverId: serverEntry.id,
+    syncStatus: "synced" as const,
+    photoPaths: serverEntry.photoPaths ?? [],
+  } as SoybeanEntryLocal : undefined);
   const saveMutation = useSaveLocalSoybeanEntry();
   const { syncNow } = useSyncStatus();
   const { toast } = useToast();
   const locationFromQuery = new URLSearchParams(window.location.search).get("location") || "";
   const locationLocalIdFromQuery = new URLSearchParams(window.location.search).get("locationLocalId");
+  const locationLocalId = existingEntry?.locationLocalId || locationLocalIdFromQuery || null;
+  const { data: selectedLocation } = useLocalLocation(locationLocalId || undefined);
+  const localIdRef = useRef(existingEntry?.localId || id || crypto.randomUUID());
+  const autosaveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const hydratedEntryRef = useRef<string | null>(null);
+  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
 
-  const { register, handleSubmit, control, formState: { isSubmitting } } = useForm<any>({
-    defaultValues: existingEntry
-      ? {
-          ...existingEntry,
-          traits: existingEntry.traits ? existingEntry.traits.split(",") : [],
-          locationData: {
-            location: existingEntry.location || '',
-            latitude: existingEntry.latitude ?? null,
-            longitude: existingEntry.longitude ?? null,
-            city: existingEntry.city || '',
-            state: existingEntry.state || '',
-            soilTexture: existingEntry.soilTexture || '',
-          },
-        }
-      : {
-          supplier: "",
-          varietyName: "",
-          maturity: 3.0,
-          traits: [],
-          plantHeight: "",
-          plantType: "",
-          standability: 0,
-          stressTolerance: 0,
-          scnSource: "",
-          prrGene: "",
-          prrFieldTolerance: 0,
-          emergence: 0,
-          lowYieldEnv: "",
-          highYieldEnv: "",
-          ironDeficiencyChlorosis: 0,
-          brownStemRot: 0,
-          suddenDeathSyndrome: 0,
-          soybeanWhiteMold: 0,
-          frogeyeLeafSpot: 0,
-          southernStemCanker: 0,
-          rootKnotNematode: 0,
-          excluder: "",
-          growthHabit: "",
-          photoPaths: [],
-          notes: "",
-          locationData: { location: locationFromQuery, latitude: null, longitude: null, city: '', state: '', soilTexture: '' },
-        },
+  const { register, handleSubmit, control, watch, reset, formState: { isSubmitting } } = useForm<any>({
+    defaultValues: emptySoybeanForm,
   });
 
-  const onSubmit = async (data: any) => {
-    try {
-      const entry: SoybeanEntryLocal = {
-        localId: existingEntry?.localId || crypto.randomUUID(),
+  useEffect(() => {
+    if (!existingEntry || hydratedEntryRef.current === existingEntry.localId) return;
+    localIdRef.current = existingEntry.localId;
+    hydratedEntryRef.current = existingEntry.localId;
+    reset({
+      ...emptySoybeanForm,
+      ...existingEntry,
+      maturity: existingEntry.maturity ?? "",
+      traits: existingEntry.traits ? existingEntry.traits.split(",") : [],
+      photoPaths: existingEntry.photoPaths?.length
+        ? existingEntry.photoPaths
+        : existingEntry.photoPath
+          ? [existingEntry.photoPath]
+          : [],
+    });
+  }, [existingEntry, reset]);
+
+  const buildEntry = (data: any): SoybeanEntryLocal => {
+    const locationName = selectedLocation?.locationName || existingEntry?.location || locationFromQuery;
+    return {
+        localId: localIdRef.current,
         crop: "soybean",
-        supplier: data.supplier || null,
-        varietyName: data.varietyName,
-        maturity: data.maturity != null ? data.maturity : null,
+        supplier: data.supplier || selectedLocation?.brandSupplierName || null,
+        varietyName: String(data.varietyName || "").trim(),
+        maturity: String(data.maturity || "").trim() || null,
         traits: data.traits?.length > 0 ? data.traits.join(",") : null,
         plantHeight: data.plantHeight || null,
         plantType: data.plantType || null,
@@ -127,43 +154,117 @@ export function SoybeanForm({ existingEntry }: { existingEntry?: SoybeanEntryLoc
         rootKnotNematode: data.rootKnotNematode || null,
         excluder: data.excluder || null,
         growthHabit: data.growthHabit || null,
+        photoPath: Array.isArray(data.photoPaths)
+          ? data.photoPaths[0] ?? null
+          : existingEntry?.photoPath ?? null,
         photoPaths: data.photoPaths || [],
         notes: data.notes || null,
-        location: data.locationData?.location || null,
-        latitude: data.locationData?.latitude ?? null,
-        longitude: data.locationData?.longitude ?? null,
-        city: data.locationData?.city || null,
-        state: data.locationData?.state || null,
-        soilTexture: data.locationData?.soilTexture || null,
-        locationLocalId: existingEntry?.locationLocalId || locationLocalIdFromQuery || null,
+        location: locationName || null,
+        latitude: selectedLocation?.latitude ?? existingEntry?.latitude ?? null,
+        longitude: selectedLocation?.longitude ?? existingEntry?.longitude ?? null,
+        city: existingEntry?.city ?? null,
+        state: selectedLocation?.state ?? existingEntry?.state ?? null,
+        soilTexture: existingEntry?.soilTexture ?? null,
+        locationLocalId,
+        sourceImportLocalId: existingEntry?.sourceImportLocalId ?? null,
+        sourceFileName: existingEntry?.sourceFileName ?? null,
+        importConfidence: existingEntry?.importConfidence ?? null,
+        sourceRows: existingEntry?.sourceRows ?? [],
         syncStatus: "pending",
         serverId: existingEntry?.serverId || null,
         createdAt: existingEntry?.createdAt || new Date().toISOString(),
         updatedAt: new Date().toISOString(),
       };
+  };
 
+  const saveLocal = async (data: any, announce = false) => {
+    if (!String(data.varietyName || "").trim()) {
+      if (announce) toast({ title: "Add a variety name", variant: "destructive" });
+      return null;
+    }
+    if (!locationLocalId || !selectedLocation || selectedLocation.crop !== "soybean") {
+      if (announce) toast({ title: "Choose a location first", description: "Open a field location before adding products.", variant: "destructive" });
+      return null;
+    }
+    setSaveState("saving");
+    try {
+      const entry = buildEntry(data);
       await saveMutation.mutateAsync(entry);
-      void syncNow();
-      toast({ title: "Saved", description: "This product will sync automatically." });
-      setLocation("/soybeans");
+      setSaveState("saved");
+      if (announce) {
+        void syncNow();
+        toast({ title: "Saved on this device", description: "This product will sync automatically." });
+      }
+      return entry;
     } catch {
-      toast({ title: "Error saving", variant: "destructive" });
+      setSaveState("error");
+      if (announce) toast({ title: "Error saving", variant: "destructive" });
+      return null;
     }
   };
+
+  useEffect(() => {
+    const subscription = watch((data, details) => {
+      if (!details.type || !String(data.varietyName || "").trim() || !locationLocalId || !selectedLocation || selectedLocation.crop !== "soybean") return;
+      clearTimeout(autosaveTimer.current);
+      autosaveTimer.current = setTimeout(() => void saveLocal(data), 650);
+    });
+    return () => {
+      subscription.unsubscribe();
+      clearTimeout(autosaveTimer.current);
+    };
+  }, [existingEntry, locationLocalId, selectedLocation, watch]);
+
+  const products = useMemo(() => {
+    const localIds = new Set(localEntries.map((entry) => entry.localId));
+    return [...localEntries, ...serverEntries.filter((entry) => entry.localId && !localIds.has(entry.localId))]
+      .filter((entry) => entry.locationLocalId === locationLocalId)
+      .sort(compareProductOrder);
+  }, [localEntries, locationLocalId, serverEntries]);
+  const currentIndex = products.findIndex((entry) => entry.localId === localIdRef.current);
+  const previousProduct = currentIndex > 0 ? products[currentIndex - 1] : undefined;
+  const nextProduct = currentIndex >= 0 ? products[currentIndex + 1] : undefined;
+  const completion = getProductCompletion(watch(), "soybean");
+  const locationHref = locationLocalId ? `/locations/soybean/${locationLocalId}` : "/locations/soybean";
+
+  const onSubmit = async (data: any) => {
+    const saved = await saveLocal(data, true);
+    if (saved && isNew) setLocation(`/soybeans/${saved.localId}`);
+  };
+
+  const saveAndGo = (targetId?: string) => handleSubmit(async (data) => {
+    const saved = await saveLocal(data, true);
+    if (saved) setLocation(targetId ? `/soybeans/${targetId}` : locationHref);
+  })();
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col min-h-[calc(100vh-96px)] bg-muted/30 pb-20">
       <div className="bg-card border-b p-4 sticky top-24 z-40 flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <Button type="button" variant="ghost" size="icon" onClick={() => window.history.back()}>
+          <Button type="button" variant="ghost" size="icon" onClick={() => setLocation(locationHref)}>
             <ChevronLeft size={20} />
           </Button>
-          <h1 className="text-xl font-bold">{existingEntry ? "Edit Entry" : "New Soybean Entry"}</h1>
+          <div>
+            <h1 className="text-xl font-bold">{existingEntry ? existingEntry.varietyName : "New soybean product"}</h1>
+            <p className="flex items-center gap-1 text-xs text-muted-foreground"><MapPin size={12} />{selectedLocation?.locationName || existingEntry?.location || locationFromQuery || "No location selected"}</p>
+          </div>
         </div>
         <Button type="submit" disabled={saveMutation.isPending || isSubmitting} className="gap-2">
           <Save size={18} />
           Save
         </Button>
+      </div>
+
+      <div className="border-b bg-card px-4 py-3">
+        <div className="mx-auto flex max-w-2xl items-center justify-between gap-4">
+          <div className="flex items-center gap-2 text-sm font-semibold">
+            <CheckCircle2 size={17} className={completion.status === "complete" ? "text-emerald-600" : "text-primary"} />
+            {completion.status === "complete" ? "Complete" : `${completion.completed} of ${completion.total} ratings complete`}
+          </div>
+          <span className="text-xs text-muted-foreground">
+            {saveState === "saving" ? "Saving locally…" : saveState === "saved" ? "Saved locally" : saveState === "error" ? "Local save failed" : "Autosave on"}
+          </span>
+        </div>
       </div>
 
       <div className="p-4 space-y-8 max-w-2xl mx-auto w-full">
@@ -184,8 +285,8 @@ export function SoybeanForm({ existingEntry }: { existingEntry?: SoybeanEntryLoc
           </div>
 
           <div className="space-y-2 pt-2">
-            <Controller name="maturity" control={control}
-              render={({ field }) => <MaturityDial value={field.value ?? 3.0} onChange={field.onChange} />} />
+            <Label htmlFor="maturity" className="text-base">Relative Maturity (RM)</Label>
+            <Input id="maturity" {...register("maturity")} className="h-12 text-lg" placeholder="e.g. 2.8, 00, Early" />
           </div>
 
           <div className="space-y-2 pt-2">
@@ -194,15 +295,6 @@ export function SoybeanForm({ existingEntry }: { existingEntry?: SoybeanEntryLoc
               render={({ field }) => <TraitsSelector options={SB_TRAITS} value={field.value} onChange={field.onChange} />} />
           </div>
 
-          <div className="space-y-2 pt-2">
-            <Controller
-              name="locationData"
-              control={control}
-              render={({ field }) => (
-                <LocationCapture value={field.value || {}} onChange={field.onChange} />
-              )}
-            />
-          </div>
         </div>
 
         {/* Photo */}
@@ -324,6 +416,20 @@ export function SoybeanForm({ existingEntry }: { existingEntry?: SoybeanEntryLoc
         <div className="space-y-4 bg-card p-5 rounded-xl border shadow-sm">
           <h2 className="text-lg font-bold border-b pb-2">Notes</h2>
           <Textarea {...register("notes")} className="min-h-[120px] text-base" placeholder="Add any additional field notes..." />
+        </div>
+      </div>
+      <div className="fixed inset-x-0 bottom-0 z-50 border-t bg-card/95 px-4 py-3 backdrop-blur">
+        <div className="mx-auto grid max-w-2xl grid-cols-4 gap-2">
+          <Button type="button" variant="outline" disabled={!previousProduct} onClick={() => saveAndGo(previousProduct?.localId ?? undefined)} aria-label="Previous product">
+            <ChevronLeft size={18} />
+          </Button>
+          <Button type="button" variant="outline" disabled={!nextProduct} onClick={() => saveAndGo(nextProduct?.localId ?? undefined)} aria-label="Next product">
+            <ChevronRight size={18} />
+          </Button>
+          <Button type="submit" variant="outline" disabled={saveMutation.isPending || isSubmitting}>Save</Button>
+          <Button type="button" disabled={saveMutation.isPending || isSubmitting} onClick={() => saveAndGo(nextProduct?.localId ?? undefined)} className="gap-1">
+            Save & Next <ChevronRight size={17} />
+          </Button>
         </div>
       </div>
     </form>

@@ -12,7 +12,7 @@ export interface SoybeanEntryInput {
   crop: string;
   supplier?: string;
   varietyName: string;
-  maturity?: number;
+  maturity?: string;
   traits?: string;
   plantHeight?: string;
   plantType?: string;

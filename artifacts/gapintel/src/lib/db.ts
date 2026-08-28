@@ -57,7 +57,7 @@ export type CornEntryLocal = SyncMetadata & {
   supplier?: string | null;
   hybridName: string;
   traits?: string | null;
-  rm?: number | null;
+  rm?: string | null;
   plantHeight?: string | null;
   earHeight?: string | null;
   earFlex?: string | null;
@@ -108,7 +108,7 @@ export type SoybeanEntryLocal = SyncMetadata & {
   crop: string;
   supplier?: string | null;
   varietyName: string;
-  maturity?: number | null;
+  maturity?: string | null;
   traits?: string | null;
   plantHeight?: string | null;
   plantType?: string | null;
@@ -501,7 +501,7 @@ function importedProductKey(
   locationLocalId: string | null | undefined,
   name: string,
   traits: string | null | undefined,
-  rm: number | null | undefined,
+  rm: string | number | null | undefined,
 ) {
   return [
     normalizedImportPart(locationLocalId),
