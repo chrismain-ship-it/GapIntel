@@ -16,9 +16,10 @@ A PWA field data collection app for agricultural sales reps to rate corn hybrid 
 ## Merge validations
 
 - The `Merge checks / API codegen drift and typecheck` GitHub Actions check runs for every pull request targeting `main` and every push to `main`.
-- It installs from `pnpm-lock.yaml` in a clean checkout, then runs `pnpm run validate:api-codegen`.
-- Require this check in branch protection so generated-file drift or declaration/typecheck failures block merges. The failure output includes the codegen command needed to repair stale generated sources.
-- To reproduce the merge check locally, run `pnpm run validate:api-codegen`.
+- The `Merge checks / Full app test suite` GitHub Actions check also runs for every pull request targeting `main` and every push to `main`.
+- Each check installs from `pnpm-lock.yaml` in a clean checkout. The API check runs `pnpm run validate:api-codegen`; the full app check runs `pnpm run test`.
+- Require both checks in `main` branch protection so generated-file drift, declaration/typecheck failures, or app test failures block merges. The API failure output includes the codegen command needed to repair stale generated sources.
+- To reproduce the merge checks locally, run `pnpm run validate:api-codegen` and `pnpm run test`.
 
 ## Stack
 
