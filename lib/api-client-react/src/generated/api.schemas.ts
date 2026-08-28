@@ -5,6 +5,23 @@
  * GapIntel field data collection API
  * OpenAPI spec version: 0.1.0
  */
+export interface PlotFileExtractionInput {
+  fileName: string;
+  contentType: string;
+  data: string;
+}
+
+export interface PlotFileExtractionSheet {
+  name: string;
+  text: string;
+}
+
+export interface PlotFileExtractionResult {
+  text: string;
+  extractionMethod: string;
+  sheets?: PlotFileExtractionSheet[];
+}
+
 export interface HealthStatus {
   status: string;
 }

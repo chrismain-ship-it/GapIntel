@@ -1,11 +1,11 @@
 import { useMemo } from "react";
 import { Link, useParams } from "wouter";
-import { ChevronLeft, ChevronRight, FileUp, MapPin, Plus, WifiOff } from "lucide-react";
+import { ChevronLeft, ChevronRight, FileUp, MapPin, Plus, Upload, WifiOff } from "lucide-react";
 import { useListCornEntries, useListSoybeanEntries } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
 import { useLocalLocation, type LocationCrop } from "@/hooks/use-local-locations";
-import { useLocalPendingEntries } from "@/hooks/use-local-entries";
-import { useLocalPendingSoybeanEntries } from "@/hooks/use-local-soybean-entries";
+import { useLocalEntries } from "@/hooks/use-local-entries";
+import { useLocalSoybeanEntries } from "@/hooks/use-local-soybean-entries";
 import { usePendingSyncDeletions } from "@/hooks/use-sync-deletions";
 import cornIcon from "@assets/Corn_1787870391481.png";
 import soybeanIcon from "@assets/Soybean_1787870391484.png";
@@ -18,8 +18,8 @@ export function LocationDetail() {
   const { data: location, isLoading: locationLoading } = useLocalLocation(isLegacy ? undefined : params.id);
   const { data: cornServer = [], isLoading: cornLoading } = useListCornEntries();
   const { data: soybeanServer = [], isLoading: soybeanLoading } = useListSoybeanEntries();
-  const { data: cornPending = [] } = useLocalPendingEntries();
-  const { data: soybeanPending = [] } = useLocalPendingSoybeanEntries();
+  const { data: cornLocal = [] } = useLocalEntries();
+  const { data: soybeanLocal = [] } = useLocalSoybeanEntries();
   const pendingDeletions = usePendingSyncDeletions();
 
   const cropLabel = crop === "corn" ? "Corn" : "Soybean";
@@ -28,19 +28,21 @@ export function LocationDetail() {
   const brand = location?.brandSupplierName || "";
   const serverEntries: Record<string, any>[] = (crop === "corn" ? cornServer : soybeanServer)
     .filter((entry) => !pendingDeletions.has(`${crop}:${entry.localId}`));
-  const pendingEntries: Record<string, any>[] = crop === "corn" ? cornPending : soybeanPending;
-  const isLoading = locationLoading || (crop === "corn" ? cornLoading : soybeanLoading);
+  const localEntries: Record<string, any>[] = crop === "corn" ? cornLocal : soybeanLocal;
+  const isLoading =
+    locationLoading ||
+    (localEntries.length === 0 && (crop === "corn" ? cornLoading : soybeanLoading));
 
   const products = useMemo(() => {
-    const serverIds = new Set(serverEntries.map((entry) => entry.localId).filter(Boolean));
+    const localIds = new Set(localEntries.map((entry) => entry.localId).filter(Boolean));
     return [
-      ...pendingEntries.filter((entry) => !serverIds.has(entry.localId)),
-      ...serverEntries,
+      ...localEntries,
+      ...serverEntries.filter((entry) => !localIds.has(entry.localId)),
     ].filter((entry) => {
       if (entry.locationLocalId) return entry.locationLocalId === params.id;
       return String(entry.location || "").trim().toLowerCase() === locationName.trim().toLowerCase();
     });
-  }, [locationName, params.id, pendingEntries, serverEntries]);
+  }, [localEntries, locationName, params.id, serverEntries]);
 
   const newProductHref =
     crop === "corn"
@@ -91,13 +93,29 @@ export function LocationDetail() {
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Step 2 of 2</p>
             <h2 className="text-xl font-black">Products at this location</h2>
           </div>
-          <Link href={newProductHref}>
-            <Button className="hidden gap-2 sm:flex">
-              <Plus size={18} />
-              Add manually
+          <div className="hidden gap-2 sm:flex">
+            <Link href={`/locations/${crop}/${params.id}/import`}>
+              <Button variant="outline" className="gap-2">
+                <Upload size={18} />
+                Import list
+              </Button>
+            </Link>
+            <Link href={newProductHref}>
+              <Button className="gap-2">
+                <Plus size={18} />
+                Add manually
+              </Button>
+            </Link>
+          </div>
+        </div>
+        {products.length > 0 && (
+          <Link href={`/locations/${crop}/${params.id}/import`}>
+            <Button variant="outline" className="mb-4 h-11 w-full gap-2 sm:hidden">
+              <Upload size={18} />
+              Import another list
             </Button>
           </Link>
-        </div>
+        )}
 
         {isLoading ? (
           <div className="space-y-3">
@@ -112,13 +130,15 @@ export function LocationDetail() {
             </div>
             <h3 className="mt-5 text-xl font-bold">No products added yet</h3>
             <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-muted-foreground">
-              Add a hybrid or variety manually now. Spreadsheet, PDF, and photo import will be added in the next build phase.
+              Import a PDF, spreadsheet, CSV, or plot photo and review the extracted list before saving it.
             </p>
             <div className="mx-auto mt-6 grid max-w-md gap-3 sm:grid-cols-2">
-              <Button variant="outline" className="h-12 gap-2" disabled>
-                <FileUp size={19} />
-                Import products
-              </Button>
+              <Link href={`/locations/${crop}/${params.id}/import`}>
+                <Button variant="outline" className="h-12 w-full gap-2">
+                  <FileUp size={19} />
+                  Import products
+                </Button>
+              </Link>
               <Link href={newProductHref}>
                 <Button className="h-12 w-full gap-2">
                   <Plus size={19} />
@@ -141,6 +161,12 @@ export function LocationDetail() {
                       <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
                         {rm != null && <span className="rounded-md bg-muted px-2 py-0.5 font-semibold">RM {rm}</span>}
                         {product.traits && <span>{product.traits}</span>}
+                        {product.sourceRows?.length > 0 && (
+                          <span>{product.sourceRows.length} source plot row{product.sourceRows.length === 1 ? "" : "s"}</span>
+                        )}
+                        {product.importConfidence != null && product.importConfidence < 0.8 && (
+                          <span className="font-semibold text-amber-700">Review suggested</span>
+                        )}
                         <span className={product.syncStatus === "pending" ? "text-amber-700" : "text-emerald-700"}>
                           {product.syncStatus === "pending" ? "Pending" : "Synced"}
                         </span>

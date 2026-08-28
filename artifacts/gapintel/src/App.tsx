@@ -22,6 +22,7 @@ import { Admin } from '@/pages/Admin';
 import { LocationList } from '@/pages/LocationList';
 import { NewLocation } from '@/pages/NewLocation';
 import { LocationDetail } from '@/pages/LocationDetail';
+import { PlotImportReview } from '@/pages/PlotImportReview';
 import { SyncProvider } from '@/providers/SyncProvider';
 
 const queryClient = new QueryClient();
@@ -35,6 +36,7 @@ function Router() {
           <Route path="/locations" component={LocationList} />
           <Route path="/locations/:crop" component={LocationList} />
           <Route path="/locations/:crop/new" component={NewLocation} />
+          <Route path="/locations/:crop/:id/import" component={PlotImportReview} />
           <Route path="/locations/:crop/:id" component={LocationDetail} />
           <Route path="/corn/new" component={CornForm} />
           <Route path="/corn/:id" component={EntryDetail} />

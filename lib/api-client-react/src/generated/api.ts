@@ -44,6 +44,8 @@ import type {
   PhotoSyncInput,
   PinInput,
   PinResult,
+  PlotFileExtractionInput,
+  PlotFileExtractionResult,
   Product,
   ProductInput,
   ProductSyncInput,
@@ -94,6 +96,77 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getExtractPlotFileDataUrl = () => {
+
+
+
+
+  return `/api/plot-import/extract`
+}
+
+/**
+ * @summary Extract text from a plot file for review
+ */
+export const extractPlotFileData = async (plotFileExtractionInput: PlotFileExtractionInput, options?: Parameters<typeof customFetch>[1]): Promise<PlotFileExtractionResult> => {
+
+  return customFetch<PlotFileExtractionResult>(getExtractPlotFileDataUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(plotFileExtractionInput)
+  }
+);}
+
+
+
+
+
+export const getExtractPlotFileDataMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof extractPlotFileData>>, TError,{data: BodyType<PlotFileExtractionInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof extractPlotFileData>>, TError,{data: BodyType<PlotFileExtractionInput>}, TContext> => {
+
+const mutationKey = ['extractPlotFileData'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof extractPlotFileData>>, {data: BodyType<PlotFileExtractionInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  extractPlotFileData(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ExtractPlotFileDataMutationResult = NonNullable<Awaited<ReturnType<typeof extractPlotFileData>>>
+    export type ExtractPlotFileDataMutationBody = BodyType<PlotFileExtractionInput>
+    export type ExtractPlotFileDataMutationError = ErrorType<void>
+
+    /**
+ * @summary Extract text from a plot file for review
+ */
+export const useExtractPlotFileData = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof extractPlotFileData>>, TError,{data: BodyType<PlotFileExtractionInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof extractPlotFileData>>,
+        TError,
+        {data: BodyType<PlotFileExtractionInput>},
+        TContext
+      > => {
+      return useMutation(getExtractPlotFileDataMutationOptions(options));
+    }
 
 export const getHealthCheckUrl = () => {
 

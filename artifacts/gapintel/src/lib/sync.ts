@@ -12,6 +12,8 @@ import {
   syncPhotos,
   syncProducts,
   syncRatings,
+  syncSourceImports,
+  syncSourceRows,
   syncSoybeanEntries,
 } from "@workspace/api-client-react";
 import {
@@ -29,6 +31,7 @@ import {
   type CornEntryLocal,
   type CottonEntryLocal,
   type LocationLocal,
+  type PlotSourceRow,
   type SoybeanEntryLocal,
   type SyncQueueItem,
 } from "@/lib/db";
@@ -106,6 +109,10 @@ function ratingRows(item: CornEntryLocal | SoybeanEntryLocal | CottonEntryLocal)
     "city",
     "state",
     "soilTexture",
+    "sourceImportLocalId",
+    "sourceFileName",
+    "importConfidence",
+    "sourceRows",
   ]);
   return Object.entries(item)
     .filter(([key, value]) => !ignored.has(key) && typeof value === "number")
@@ -151,6 +158,57 @@ async function syncProduct(item: CornEntryLocal | SoybeanEntryLocal | CottonEntr
     ],
   });
   confirmedId(normalized, 1, "Normalized product");
+
+  const importData = item as typeof item & {
+    sourceImportLocalId?: string | null;
+    sourceFileName?: string | null;
+    sourceRows?: PlotSourceRow[];
+  };
+  if (importData.sourceImportLocalId && importData.sourceFileName) {
+    const sourcesByImport = new Map<string, PlotSourceRow[]>();
+    for (const source of importData.sourceRows ?? []) {
+      const importId = source.sourceImportLocalId || importData.sourceImportLocalId;
+      sourcesByImport.set(importId, [...(sourcesByImport.get(importId) ?? []), source]);
+    }
+    if (sourcesByImport.size === 0) sourcesByImport.set(importData.sourceImportLocalId, []);
+    const importEntries = [...sourcesByImport].map(([localId, sources]) => {
+      const sourceName = sources[0]?.sourceName || importData.sourceFileName as string;
+      return {
+        localId,
+        sourceName,
+        sourceType: sourceName.split(".").pop()?.toLowerCase() || "unknown",
+        importedAt: item.createdAt,
+        metadata: JSON.stringify({
+          crop: item.crop,
+          locationLocalId: item.locationLocalId ?? null,
+        }),
+      };
+    });
+    const importResult = await syncSourceImports({
+      entries: importEntries,
+    });
+    confirmedId(importResult, importEntries.length, "Source import");
+
+    if (importData.sourceRows?.length) {
+      const sourceEntries = importData.sourceRows.map((source, index) => ({
+        localId: `${source.sourceImportLocalId || importData.sourceImportLocalId}:${item.localId}:${source.sheet || "default"}:${source.rowNumber}:${index}`,
+        sourceImportLocalId: source.sourceImportLocalId || importData.sourceImportLocalId as string,
+        productLocalId: item.localId,
+        rowNumber: source.rowNumber,
+        payload: JSON.stringify({
+          sourceName: source.sourceName,
+          sheet: source.sheet,
+          plot: source.plot,
+          block: source.block,
+          replicate: source.replicate,
+          row: source.row,
+          raw: source.raw,
+        }),
+      }));
+      const sourceResult = await syncSourceRows({ entries: sourceEntries });
+      confirmedId(sourceResult, sourceEntries.length, "Source row");
+    }
+  }
 
   const ratings = ratingRows(item);
   if (ratings.length) {

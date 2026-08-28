@@ -30,6 +30,26 @@ type SyncMetadata = {
   lastSyncAttemptAt?: string | null;
 };
 
+export type PlotSourceRow = {
+  sourceImportLocalId?: string;
+  rowNumber: number;
+  sheet?: string | null;
+  plot?: string | null;
+  block?: string | null;
+  replicate?: string | null;
+  row?: string | null;
+  sourceName: string;
+  raw: Record<string, string>;
+};
+
+export type ImportMetadata = {
+  sourceImportLocalId: string;
+  sourceFileName: string;
+  sourceFileType: string;
+  importConfidence: number | null;
+  sourceRows: PlotSourceRow[];
+};
+
 // ─── Corn ─────────────────────────────────────────────────────────────────────
 export type CornEntryLocal = SyncMetadata & {
   localId: string;
@@ -72,6 +92,10 @@ export type CornEntryLocal = SyncMetadata & {
   state?: string | null;
   soilTexture?: string | null;
   locationLocalId?: string | null;
+  sourceImportLocalId?: string | null;
+  sourceFileName?: string | null;
+  importConfidence?: number | null;
+  sourceRows?: PlotSourceRow[];
   syncStatus: "pending" | "synced" | "error";
   serverId: number | null;
   createdAt: string;
@@ -115,6 +139,10 @@ export type SoybeanEntryLocal = SyncMetadata & {
   state?: string | null;
   soilTexture?: string | null;
   locationLocalId?: string | null;
+  sourceImportLocalId?: string | null;
+  sourceFileName?: string | null;
+  importConfidence?: number | null;
+  sourceRows?: PlotSourceRow[];
   syncStatus: "pending" | "synced" | "error";
   serverId: number | null;
   createdAt: string;
@@ -465,6 +493,77 @@ export async function saveCornEntry(entry: CornEntryLocal): Promise<string> {
   return entry.localId;
 }
 
+function normalizedImportPart(value: unknown) {
+  return String(value ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "");
+}
+
+function importedProductKey(
+  locationLocalId: string | null | undefined,
+  name: string,
+  traits: string | null | undefined,
+  rm: number | null | undefined,
+) {
+  return [
+    normalizedImportPart(locationLocalId),
+    normalizedImportPart(name),
+    normalizedImportPart(traits),
+    normalizedImportPart(rm),
+  ].join("|");
+}
+
+function mergeSourceRows(current: PlotSourceRow[] = [], incoming: PlotSourceRow[] = []) {
+  const rows = new Map<string, PlotSourceRow>();
+  for (const row of [...current, ...incoming]) {
+    const key = `${row.sourceImportLocalId ?? ""}|${row.sourceName}|${row.sheet ?? ""}|${row.rowNumber}|${JSON.stringify(row.raw)}`;
+    rows.set(key, row);
+  }
+  return [...rows.values()];
+}
+
+function retainSourceImport(rows: PlotSourceRow[] = [], sourceImportLocalId?: string | null) {
+  return rows.map((row) => ({
+    ...row,
+    sourceImportLocalId: row.sourceImportLocalId || sourceImportLocalId || undefined,
+  }));
+}
+
+export async function saveImportedCornEntries(entries: CornEntryLocal[]): Promise<number> {
+  const db = await getDB();
+  const tx = db.transaction(["cornEntries", "syncQueue"], "readwrite");
+  const store = tx.objectStore("cornEntries");
+  const existing = await store.getAll();
+  const byKey = new Map(
+    existing.map((entry) => [
+      importedProductKey(entry.locationLocalId, entry.hybridName, entry.traits, entry.rm),
+      entry,
+    ]),
+  );
+  for (const entry of entries) {
+    const key = importedProductKey(entry.locationLocalId, entry.hybridName, entry.traits, entry.rm);
+    const current = byKey.get(key);
+    const value = current
+      ? {
+          ...current,
+          sourceImportLocalId: entry.sourceImportLocalId,
+          sourceFileName: entry.sourceFileName,
+          importConfidence: Math.max(current.importConfidence ?? 0, entry.importConfidence ?? 0),
+          sourceRows: mergeSourceRows(
+            retainSourceImport(current.sourceRows, current.sourceImportLocalId),
+            retainSourceImport(entry.sourceRows, entry.sourceImportLocalId),
+          ),
+          syncStatus: "pending" as const,
+          updatedAt: entry.updatedAt,
+        }
+      : entry;
+    await store.put(value);
+    await tx.objectStore("syncQueue").put(createQueueItem("corn", value.localId, value.updatedAt));
+    byKey.set(key, value);
+  }
+  await tx.done;
+  emitSyncChange();
+  return entries.length;
+}
+
 export async function deleteCornEntry(localId: string): Promise<void> {
   const db = await getDB();
   const tx = db.transaction(["cornEntries", "syncQueue"], "readwrite");
@@ -548,6 +647,43 @@ export async function saveSoybeanEntry(entry: SoybeanEntryLocal): Promise<string
   await tx.done;
   emitSyncChange();
   return entry.localId;
+}
+
+export async function saveImportedSoybeanEntries(entries: SoybeanEntryLocal[]): Promise<number> {
+  const db = await getDB();
+  const tx = db.transaction(["soybeanEntries", "syncQueue"], "readwrite");
+  const store = tx.objectStore("soybeanEntries");
+  const existing = await store.getAll();
+  const byKey = new Map(
+    existing.map((entry) => [
+      importedProductKey(entry.locationLocalId, entry.varietyName, entry.traits, entry.maturity),
+      entry,
+    ]),
+  );
+  for (const entry of entries) {
+    const key = importedProductKey(entry.locationLocalId, entry.varietyName, entry.traits, entry.maturity);
+    const current = byKey.get(key);
+    const value = current
+      ? {
+          ...current,
+          sourceImportLocalId: entry.sourceImportLocalId,
+          sourceFileName: entry.sourceFileName,
+          importConfidence: Math.max(current.importConfidence ?? 0, entry.importConfidence ?? 0),
+          sourceRows: mergeSourceRows(
+            retainSourceImport(current.sourceRows, current.sourceImportLocalId),
+            retainSourceImport(entry.sourceRows, entry.sourceImportLocalId),
+          ),
+          syncStatus: "pending" as const,
+          updatedAt: entry.updatedAt,
+        }
+      : entry;
+    await store.put(value);
+    await tx.objectStore("syncQueue").put(createQueueItem("soybean", value.localId, value.updatedAt));
+    byKey.set(key, value);
+  }
+  await tx.done;
+  emitSyncChange();
+  return entries.length;
 }
 
 export async function deleteSoybeanEntry(localId: string): Promise<void> {

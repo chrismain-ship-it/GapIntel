@@ -15,7 +15,11 @@ async function buildAll() {
   await rm(distDir, { recursive: true, force: true });
 
   await esbuild({
-    entryPoints: [path.resolve(artifactDir, "src/index.ts")],
+    entryPoints: {
+      index: path.resolve(artifactDir, "src/index.ts"),
+      "plot-extraction-worker": path.resolve(artifactDir, "src/plotExtractionWorker.ts"),
+      "plot-extraction-runtime": path.resolve(artifactDir, "src/plotExtractionRuntime.ts"),
+    },
     platform: "node",
     bundle: true,
     format: "esm",
@@ -100,6 +104,10 @@ async function buildAll() {
       "puppeteer",
       "puppeteer-core",
       "electron",
+      "tesseract.js",
+      "pdf-parse",
+      "pdfjs-dist",
+      "pdfjs-dist/*",
     ],
     sourcemap: "linked",
     plugins: [

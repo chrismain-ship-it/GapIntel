@@ -10,6 +10,7 @@ import {
   markAsSynced,
   clearLocalData,
   importEntriesBulk,
+  saveImportedCornEntries,
   clearSoybeanLocalData,
   clearCottonLocalData,
 } from "@/lib/db";
@@ -115,5 +116,17 @@ export function useImportLocalData() {
       queryClient.invalidateQueries({ queryKey: ["local-entries"] });
       queryClient.invalidateQueries({ queryKey: ["local-pending-entries"] });
     }
+  });
+}
+
+export function useSaveImportedCornEntries() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    networkMode: "always",
+    mutationFn: saveImportedCornEntries,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["local-entries"] });
+      queryClient.invalidateQueries({ queryKey: ["local-pending-entries"] });
+    },
   });
 }

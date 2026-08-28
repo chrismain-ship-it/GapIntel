@@ -9,6 +9,7 @@ import {
   getPendingSoybeanEntries,
   markSoybeanAsSynced,
   type SoybeanEntryLocal,
+  saveImportedSoybeanEntries,
 } from "@/lib/db";
 
 export function useLocalSoybeanEntries() {
@@ -75,6 +76,18 @@ export function useMarkSoybeanSynced() {
       queryClient.invalidateQueries({ queryKey: ["local-soybean-entries"] });
       queryClient.invalidateQueries({ queryKey: ["local-soybean-pending-entries"] });
       queryClient.invalidateQueries({ queryKey: ["local-soybean-entry", vars.localId] });
+    },
+  });
+}
+
+export function useSaveImportedSoybeanEntries() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    networkMode: "always",
+    mutationFn: saveImportedSoybeanEntries,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["local-soybean-entries"] });
+      queryClient.invalidateQueries({ queryKey: ["local-soybean-pending-entries"] });
     },
   });
 }

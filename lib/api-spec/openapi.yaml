@@ -20,7 +20,36 @@ tags:
     description: File storage
   - name: normalized-data
     description: Shared locations, products, and imported source data
+  - name: plot-import
+    description: Extract reviewable plot rows from uploaded files
 paths:
+  /plot-import/extract:
+    post:
+      operationId: extractPlotFileData
+      tags: [plot-import]
+      summary: Extract text from a plot file for review
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PlotFileExtractionInput"
+      responses:
+        "200":
+          description: Extracted file text
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlotFileExtractionResult"
+        "400":
+          description: Invalid or unsupported file
+        "413":
+          description: File too large
+        "422":
+          description: No readable product list found
+        "429":
+          description: Extraction capacity is busy
+
   /healthz:
     get:
       operationId: healthCheck
@@ -662,6 +691,29 @@ paths:
 
 components:
   schemas:
+    PlotFileExtractionInput:
+      type: object
+      required: [fileName, contentType, data]
+      properties:
+        fileName: { type: string }
+        contentType: { type: string }
+        data: { type: string }
+    PlotFileExtractionResult:
+      type: object
+      required: [text, extractionMethod]
+      properties:
+        text: { type: string }
+        extractionMethod: { type: string }
+        sheets:
+          type: array
+          items:
+            $ref: "#/components/schemas/PlotFileExtractionSheet"
+    PlotFileExtractionSheet:
+      type: object
+      required: [name, text]
+      properties:
+        name: { type: string }
+        text: { type: string }
     HealthStatus:
       type: object
       required: [status]
