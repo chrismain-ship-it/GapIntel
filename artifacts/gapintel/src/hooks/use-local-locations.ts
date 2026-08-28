@@ -13,6 +13,7 @@ import { pendingDeletionQueryKey } from "@/hooks/use-sync-deletions";
 export function useLocalLocations(crop?: LocationCrop) {
   return useQuery({
     queryKey: ["local-locations", crop ?? "all"],
+    networkMode: "always",
     queryFn: () => getAllLocations(crop),
   });
 }
@@ -20,6 +21,7 @@ export function useLocalLocations(crop?: LocationCrop) {
 export function useLocalLocation(localId?: string) {
   return useQuery({
     queryKey: ["local-location", localId],
+    networkMode: "always",
     queryFn: async () => (localId ? (await getLocation(localId)) ?? null : null),
     enabled: Boolean(localId),
   });
@@ -28,6 +30,7 @@ export function useLocalLocation(localId?: string) {
 export function usePendingLocations() {
   return useQuery({
     queryKey: ["local-pending-locations"],
+    networkMode: "always",
     queryFn: getPendingLocations,
   });
 }

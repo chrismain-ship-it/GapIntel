@@ -6,6 +6,7 @@ export const pendingDeletionQueryKey = ["pending-sync-deletions"] as const;
 export function usePendingSyncDeletions() {
   const query = useQuery({
     queryKey: pendingDeletionQueryKey,
+    networkMode: "always",
     queryFn: getPendingDeletionIds,
   });
 

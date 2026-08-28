@@ -14,6 +14,7 @@ import {
 export function useLocalCottonEntries() {
   return useQuery({
     queryKey: ["local-cotton-entries"],
+    networkMode: "always",
     queryFn: getAllCottonEntries,
   });
 }
@@ -21,6 +22,7 @@ export function useLocalCottonEntries() {
 export function useLocalCottonEntry(localId?: string) {
   return useQuery({
     queryKey: ["local-cotton-entry", localId],
+    networkMode: "always",
     queryFn: async () => (localId ? (await getCottonEntry(localId)) ?? null : null),
     enabled: !!localId,
   });
@@ -61,6 +63,7 @@ export function useDeleteLocalCottonEntry() {
 export function useLocalPendingCottonEntries() {
   return useQuery({
     queryKey: ["local-cotton-pending-entries"],
+    networkMode: "always",
     queryFn: getPendingCottonEntries,
   });
 }

@@ -19,6 +19,7 @@ import {
 export function useLocalEntries() {
   return useQuery({
     queryKey: ["local-entries"],
+    networkMode: "always",
     queryFn: getAllCornEntries,
   });
 }
@@ -26,6 +27,7 @@ export function useLocalEntries() {
 export function useLocalEntry(localId?: string) {
   return useQuery({
     queryKey: ["local-entry", localId],
+    networkMode: "always",
     queryFn: async () => (localId ? (await getCornEntry(localId)) ?? null : null),
     enabled: !!localId
   });
@@ -67,6 +69,7 @@ export function useDeleteLocalEntry() {
 export function useLocalPendingEntries() {
   return useQuery({
     queryKey: ["local-pending-entries"],
+    networkMode: "always",
     queryFn: getPendingEntries,
   });
 }

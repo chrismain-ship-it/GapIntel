@@ -295,9 +295,12 @@ async function syncProduct(item: CornEntryLocal | SoybeanEntryLocal | CottonEntr
     }
   }
 
-  const ratings = isExisting
-    ? allRatings.filter((rating) => changedFields.has(rating.metric))
-    : allRatings;
+  const ratings = allRatings.filter(
+    (rating) =>
+      !isExisting ||
+      changedFields.has(rating.metric) ||
+      !item.ratingRevisions?.[rating.metric],
+  );
   const ratingRevisions: Record<string, string> = {};
   for (const rating of ratings) {
     const result = await syncRatings({ entries: [rating] });

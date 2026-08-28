@@ -15,6 +15,7 @@ import {
 export function useLocalSoybeanEntries() {
   return useQuery({
     queryKey: ["local-soybean-entries"],
+    networkMode: "always",
     queryFn: getAllSoybeanEntries,
   });
 }
@@ -22,6 +23,7 @@ export function useLocalSoybeanEntries() {
 export function useLocalSoybeanEntry(localId?: string) {
   return useQuery({
     queryKey: ["local-soybean-entry", localId],
+    networkMode: "always",
     queryFn: async () => (localId ? (await getSoybeanEntry(localId)) ?? null : null),
     enabled: !!localId,
   });
@@ -62,6 +64,7 @@ export function useDeleteLocalSoybeanEntry() {
 export function useLocalPendingSoybeanEntries() {
   return useQuery({
     queryKey: ["local-soybean-pending-entries"],
+    networkMode: "always",
     queryFn: getPendingSoybeanEntries,
   });
 }
