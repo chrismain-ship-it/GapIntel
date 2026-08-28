@@ -67,7 +67,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install --yes imagemagick ghostscript
-          policy_file="$(find /etc -path '*/ImageMagick-*/policy.xml' -print -quit)"
+          policy_file="$(find /etc/ImageMagick-* -name policy.xml -print -quit 2>/dev/null || true)"
           if [ -n "$policy_file" ]; then
             sudo sed -i 's/rights="none" pattern="PDF"/rights="read|write" pattern="PDF"/g' "$policy_file"
           fi
