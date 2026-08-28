@@ -12,7 +12,13 @@ const maxFileBytes = 12 * 1024 * 1024;
 const maxImageDimension = 12_000;
 const maxImagePixels = 25_000_000;
 const extractionMemoryBytes = 512 * 1024 * 1024;
-const extractionTimeoutMs = 45_000;
+
+function extractionTimeoutMs() {
+  const configured = Number(process.env.GAPINTEL_EXTRACTION_TIMEOUT_MS);
+  return Number.isFinite(configured) && configured >= 100 && configured <= 120_000
+    ? configured
+    : 45_000;
+}
 let pendingHeavyExtractions = 0;
 let heavyExtractionTail = Promise.resolve();
 const supportedTypes = new Set([
@@ -178,8 +184,9 @@ async function runExtractionProcess(buffer: Buffer, contentType: string) {
   const directory = await mkdtemp(path.join(tmpdir(), "gapintel-extract-"));
   const inputPath = path.join(directory, "input");
   await writeFile(inputPath, buffer);
-  const cgroupPath = await createExtractionCgroup();
+  let cgroupPath: string | undefined;
   try {
+    cgroupPath = await createExtractionCgroup();
     return await new Promise<ExtractionResult>((resolve, reject) => {
       const scriptPath = fileURLToPath(new URL("./plot-extraction-worker.mjs", import.meta.url));
       const child = spawn(
@@ -204,7 +211,7 @@ async function runExtractionProcess(buffer: Buffer, contentType: string) {
           child.kill("SIGKILL");
           reject(new Error("Extraction timed out."));
         });
-      }, extractionTimeoutMs);
+      }, extractionTimeoutMs());
       child.stdout.on("data", (chunk) => {
         stdout += String(chunk);
         if (stdout.length > 1_500_000) child.kill("SIGKILL");
@@ -234,7 +241,7 @@ async function runExtractionProcess(buffer: Buffer, contentType: string) {
       });
     });
   } finally {
-    await cleanupExtractionCgroup(cgroupPath);
+    if (cgroupPath) await cleanupExtractionCgroup(cgroupPath);
     await rm(directory, { recursive: true, force: true });
   }
 }

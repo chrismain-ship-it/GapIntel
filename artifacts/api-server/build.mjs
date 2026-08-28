@@ -16,6 +16,7 @@ async function buildAll() {
 
   await esbuild({
     entryPoints: {
+      app: path.resolve(artifactDir, "src/app.ts"),
       index: path.resolve(artifactDir, "src/index.ts"),
       "plot-extraction-worker": path.resolve(artifactDir, "src/plotExtractionWorker.ts"),
       "plot-extraction-runtime": path.resolve(artifactDir, "src/plotExtractionRuntime.ts"),

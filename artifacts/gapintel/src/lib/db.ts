@@ -5,6 +5,10 @@ import {
   legacySnapshotMatchesRating,
   legacySnapshotMatchesServer,
 } from "./syncReconciliation";
+import {
+  mergeImportedSourceRows,
+  retainImportedSourceImport,
+} from "./plotImportPersistence";
 
 export type SyncEntityType = "location" | "corn" | "soybean" | "cotton";
 export type SyncQueueStatus = "pending" | "syncing" | "failed";
@@ -851,22 +855,6 @@ function importedProductKey(
   ].join("|");
 }
 
-function mergeSourceRows(current: PlotSourceRow[] = [], incoming: PlotSourceRow[] = []) {
-  const rows = new Map<string, PlotSourceRow>();
-  for (const row of [...current, ...incoming]) {
-    const key = `${row.sourceImportLocalId ?? ""}|${row.sourceName}|${row.sheet ?? ""}|${row.rowNumber}|${JSON.stringify(row.raw)}`;
-    rows.set(key, row);
-  }
-  return [...rows.values()];
-}
-
-function retainSourceImport(rows: PlotSourceRow[] = [], sourceImportLocalId?: string | null) {
-  return rows.map((row) => ({
-    ...row,
-    sourceImportLocalId: row.sourceImportLocalId || sourceImportLocalId || undefined,
-  }));
-}
-
 export async function saveImportedCornEntries(entries: CornEntryLocal[]): Promise<number> {
   const db = await getDB();
   const tx = db.transaction(["cornEntries", "syncQueue"], "readwrite");
@@ -887,9 +875,9 @@ export async function saveImportedCornEntries(entries: CornEntryLocal[]): Promis
           sourceImportLocalId: entry.sourceImportLocalId,
           sourceFileName: entry.sourceFileName,
           importConfidence: Math.max(current.importConfidence ?? 0, entry.importConfidence ?? 0),
-          sourceRows: mergeSourceRows(
-            retainSourceImport(current.sourceRows, current.sourceImportLocalId),
-            retainSourceImport(entry.sourceRows, entry.sourceImportLocalId),
+          sourceRows: mergeImportedSourceRows(
+            retainImportedSourceImport(current.sourceRows, current.sourceImportLocalId),
+            retainImportedSourceImport(entry.sourceRows, entry.sourceImportLocalId),
           ),
           syncStatus: "pending" as const,
           updatedAt: entry.updatedAt,
@@ -1034,9 +1022,9 @@ export async function saveImportedSoybeanEntries(entries: SoybeanEntryLocal[]): 
           sourceImportLocalId: entry.sourceImportLocalId,
           sourceFileName: entry.sourceFileName,
           importConfidence: Math.max(current.importConfidence ?? 0, entry.importConfidence ?? 0),
-          sourceRows: mergeSourceRows(
-            retainSourceImport(current.sourceRows, current.sourceImportLocalId),
-            retainSourceImport(entry.sourceRows, entry.sourceImportLocalId),
+          sourceRows: mergeImportedSourceRows(
+            retainImportedSourceImport(current.sourceRows, current.sourceImportLocalId),
+            retainImportedSourceImport(entry.sourceRows, entry.sourceImportLocalId),
           ),
           syncStatus: "pending" as const,
           updatedAt: entry.updatedAt,
